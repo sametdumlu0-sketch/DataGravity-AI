@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { FileUploadSection } from './components/FileUploadSection';
@@ -7,23 +7,54 @@ import { ExecutiveReportView } from './components/ExecutiveReportView';
 import { DataChatView } from './components/DataChatView';
 import { DataVisualizerView } from './components/DataVisualizerView';
 import { DataTableStatsView } from './components/DataTableStatsView';
+import { MlOpsStudioView } from './components/MlOpsStudioView';
+import { WhatIfSimulator } from './components/WhatIfSimulator';
+import { RootCauseAnalystView } from './components/RootCauseAnalystView';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { JarvisVoiceAssistantModal } from './components/JarvisVoiceAssistantModal';
 import { AuthModal } from './components/AuthModal';
 import { ProUpgradeModal } from './components/ProUpgradeModal';
 import { AnalysisHistoryModal } from './components/AnalysisHistoryModal';
+import { ApiSettingsModal } from './components/ApiSettingsModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider, useToast } from './components/ToastContainer';
 import { ApiKeyWarningBanner } from './components/ApiKeyWarningBanner';
-import { DatasetAnalysisContext, ChatMessage } from './types/data';
-import { downloadPPTXPresentation, downloadMarkdownFile, downloadHTMLFile } from './utils/exportUtils';
+import {
+  AiRuntimeConfig,
+  ChatMessage,
+  DatasetAnalysisContext,
+  EngineMeta,
+  EngineMode,
+  ProviderStatus,
+  WorkspaceTab,
+} from './types/data';
+import {
+  aiFetch,
+  buildAiHeaders,
+  getActiveModelId,
+  getEngineDisplayInfo,
+  getStoredAiConfig,
+  saveAiConfig,
+} from './utils/apiClient';
+import {
+  downloadPPTXPresentation,
+  downloadMarkdownFile,
+  downloadHTMLFile,
+} from './utils/exportUtils';
 import { formatErrorMessage } from './utils/errorMapper';
 
 function MainApp() {
-  const [datasetContext, setDatasetContext] = useState<DatasetAnalysisContext | null>(null);
-  const [activeTab, setActiveTab] = useState<'report' | 'chat' | 'charts' | 'table'>('report');
+  const [aiConfig, setAiConfig] = useState<AiRuntimeConfig>(() => getStoredAiConfig());
+  const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null);
+
+  const [allDatasets, setAllDatasets] = useState<DatasetAnalysisContext[]>([]);
+  const [activeDatasetIdx, setActiveDatasetIdx] = useState<number>(0);
+  const datasetContext = allDatasets[activeDatasetIdx] || null;
+
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('report');
 
   const [executiveReport, setExecutiveReport] = useState<string | null>(null);
+  const [reportMeta, setReportMeta] = useState<EngineMeta>({});
   const [reportError, setReportError] = useState<string | null>(null);
   const [audioScript, setAudioScript] = useState<string | null>(null);
   const [isReportLoading, setIsReportLoading] = useState<boolean>(false);
@@ -31,38 +62,86 @@ function MainApp() {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [isChatLoading, setIsChatLoading] = useState<boolean>(false);
 
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
-  const [isJarvisOpen, setIsJarvisOpen] = useState<boolean>(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isJarvisOpen, setIsJarvisOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isProModalOpen, setIsProModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
-  // Auth & Tier Modals State
-  const [currentUser, setCurrentUser] = useState<{ id?: string; name: string; email: string; plan?: string } | null>(() => {
+  const [currentUser, setCurrentUser] = useState<{
+    id?: string;
+    name: string;
+    email: string;
+    plan?: string;
+  } | null>(() => {
     if (typeof window !== 'undefined') {
-      const savedUser = localStorage.getItem('user');
-      if (savedUser) {
+      const saved = localStorage.getItem('user');
+      if (saved) {
         try {
-          return JSON.parse(savedUser);
-        } catch (e) {
-          // ignore
+          return JSON.parse(saved);
+        } catch {
+          return null;
         }
       }
     }
     return null;
   });
-  const [authToken, setAuthToken] = useState<string | null>(typeof window !== 'undefined' ? localStorage.getItem('token') : null);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
-  const [isProModalOpen, setIsProModalOpen] = useState<boolean>(false);
-  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState<boolean>(false);
+
+  const [demoProUnlocked, setDemoProUnlocked] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('datagravity_demo_pro') === '1';
+    }
+    return false;
+  });
+
+  const [authToken, setAuthToken] = useState<string | null>(
+    typeof window !== 'undefined' ? localStorage.getItem('token') : null
+  );
   const [userHistoryList, setUserHistoryList] = useState<any[]>([]);
 
-  const [hasApiKey, setHasApiKey] = useState<boolean>(true);
   const { addToast } = useToast();
 
-  // Load user profile & history on mount if token exists
+  const refreshProviderStatus = useCallback(async (overrideCfg?: AiRuntimeConfig) => {
+    const cfg = overrideCfg || aiConfig;
+    try {
+      const res = await fetch('/api/models', { headers: buildAiHeaders(cfg) });
+      const data = await res.json();
+      if (data?.status) {
+        setProviderStatus(data.status);
+      }
+    } catch {
+      // ignore offline check
+    }
+  }, [aiConfig]);
+
+  useEffect(() => {
+    refreshProviderStatus(aiConfig);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const updateAiConfig = (next: AiRuntimeConfig) => {
+    setAiConfig(next);
+    saveAiConfig(next);
+  };
+
+  const fetchUserHistory = async (token: string) => {
+    try {
+      const res = await fetch('/api/history', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (Array.isArray(data.history)) {
+        setUserHistoryList(data.history);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     if (authToken) {
-      fetch('/api/auth/me', {
-        headers: { Authorization: `Bearer ${authToken}` },
-      })
+      fetch('/api/auth/me', { headers: { Authorization: `Bearer ${authToken}` } })
         .then((res) => res.json())
         .then((data) => {
           if (data.user) {
@@ -75,18 +154,208 @@ function MainApp() {
     }
   }, [authToken]);
 
-  const fetchUserHistory = async (token: string) => {
-    try {
-      const res = await fetch('/api/history', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (data.history) {
-        setUserHistoryList(data.history);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
       }
-    } catch (e) {
-      // ignore
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const generateReport = async (
+    ctxOverride?: DatasetAnalysisContext,
+    focusArea?: string,
+    cfgOverride?: AiRuntimeConfig,
+    forcePython = false
+  ) => {
+    const ctx = ctxOverride || datasetContext;
+    if (!ctx) return;
+    const cfg = cfgOverride || aiConfig;
+    const effectiveCfg: AiRuntimeConfig = forcePython ? { ...cfg, engineMode: 'python' } : cfg;
+
+    setIsReportLoading(true);
+    setReportError(null);
+
+    try {
+      const data = await aiFetch(
+        '/api/analyze',
+        {
+          dataContext: ctx.contextMarkdown,
+          allData: ctx.allData,
+          filename: ctx.filename,
+          focusArea,
+        },
+        effectiveCfg
+      );
+
+      setExecutiveReport(data.report);
+      setAudioScript(data.audioScript || null);
+      setReportMeta({
+        usedEngine: data.usedEngine || (data.isOffline ? 'python' : effectiveCfg.engineMode),
+        usedModel: data.usedModel || getActiveModelId(effectiveCfg),
+        latencyMs: data.latencyMs,
+        isOffline: Boolean(data.isOffline),
+      });
+
+      const info = getEngineDisplayInfo(data.usedEngine || effectiveCfg.engineMode, data.usedModel);
+      addToast(
+        'success',
+        data.isOffline ? 'Python ML Raporu Hazır' : 'Rapor Hazır',
+        `${info.modelLabel} ile analiz tamamlandı.`
+      );
+
+      if (authToken) {
+        fetch('/api/history', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({
+            filename: ctx.filename,
+            rowCount: ctx.rowCount,
+            columnCount: ctx.columnCount,
+            report: data.report,
+            usedModel: data.usedModel || info.modelLabel,
+          }),
+        })
+          .then(() => fetchUserHistory(authToken))
+          .catch(() => {});
+      }
+    } catch (err: any) {
+      setReportError(err.message || 'Analiz raporu oluşturulamadı.');
+      setAudioScript(null);
+      addToast('error', 'Rapor Hatası', err.message || 'Analiz tamamlanamadı.');
+    } finally {
+      setIsReportLoading(false);
     }
+  };
+
+  const handleEngineModeChange = (newMode: EngineMode) => {
+    const nextCfg: AiRuntimeConfig = { ...aiConfig, engineMode: newMode };
+    updateAiConfig(nextCfg);
+    if (datasetContext) {
+      generateReport(datasetContext, undefined, nextCfg, newMode === 'python');
+    }
+  };
+
+  const handleUpdateModel = (provider: 'gemini' | 'claude', modelId: string) => {
+    const nextCfg: AiRuntimeConfig =
+      provider === 'gemini'
+        ? { ...aiConfig, geminiModel: modelId }
+        : { ...aiConfig, claudeModel: modelId };
+    updateAiConfig(nextCfg);
+  };
+
+  const handleDatasetLoaded = (context: DatasetAnalysisContext) => {
+    setAllDatasets([context]);
+    setActiveDatasetIdx(0);
+    setExecutiveReport(null);
+    setReportError(null);
+    setChatHistory([]);
+    setActiveTab('report');
+    generateReport(context, undefined, aiConfig, aiConfig.engineMode === 'python');
+  };
+
+  const handleMultipleDatasetsLoaded = (contexts: DatasetAnalysisContext[]) => {
+    if (!contexts || contexts.length === 0) return;
+    setAllDatasets(contexts);
+    setActiveDatasetIdx(0);
+    setExecutiveReport(null);
+    setReportError(null);
+    setChatHistory([]);
+    setActiveTab('report');
+    generateReport(contexts[0], undefined, aiConfig, aiConfig.engineMode === 'python');
+    if (contexts.length > 1) {
+      addToast('success', `${contexts.length} Veri Seti Yüklendi`, 'Görsel Keşif → Knowledge Graph ile ilişkileri inceleyebilirsiniz.');
+    }
+  };
+
+  const handleAddDatasets = (newDatasets: DatasetAnalysisContext[]) => {
+    setAllDatasets((prev) => [...prev, ...newDatasets]);
+    addToast('success', 'Veri Seti Eklendi', `${newDatasets.length} yeni tablo Knowledge Graph ağına dahil edildi.`);
+  };
+
+  const handleSelectDatasetIdx = (idx: number) => {
+    const target = allDatasets[idx];
+    if (!target || idx === activeDatasetIdx) return;
+    setActiveDatasetIdx(idx);
+    setChatHistory([]);
+    setExecutiveReport(null);
+    generateReport(target, undefined, aiConfig, aiConfig.engineMode === 'python');
+  };
+
+  const handleSendMessage = async (question: string) => {
+    if (!datasetContext) return;
+
+    const userMsg: ChatMessage = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: question,
+      timestamp: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setChatHistory((prev) => [...prev, userMsg]);
+    setIsChatLoading(true);
+
+    try {
+      const data = await aiFetch(
+        '/api/ask',
+        {
+          dataContext: datasetContext.contextMarkdown,
+          allData: datasetContext.allData,
+          filename: datasetContext.filename,
+          question,
+          chatHistory: chatHistory.map((m) => ({ role: m.role, content: m.content })),
+        },
+        aiConfig
+      );
+
+      setChatHistory((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: data.answer,
+          timestamp: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+          usedEngine: data.usedEngine || (data.isOffline ? 'python' : aiConfig.engineMode),
+          usedModel: data.usedModel,
+          latencyMs: data.latencyMs,
+        },
+      ]);
+    } catch (err: any) {
+      const formatted = formatErrorMessage(err);
+      setChatHistory((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: `**${formatted.title}:** ${formatted.message}`,
+          timestamp: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
+        },
+      ]);
+    } finally {
+      setIsChatLoading(false);
+    }
+  };
+
+  const handleAskQuestionFromView = (questionText: string) => {
+    setActiveTab('chat');
+    handleSendMessage(questionText);
+  };
+
+  const handleReset = () => {
+    setAllDatasets([]);
+    setActiveDatasetIdx(0);
+    setExecutiveReport(null);
+    setReportMeta({});
+    setReportError(null);
+    setChatHistory([]);
+    setActiveTab('report');
   };
 
   const handleLoginSuccess = (user: any, token: string) => {
@@ -106,7 +375,6 @@ function MainApp() {
     setUserHistoryList([]);
   };
 
-
   const handleUpgradeToProSuccess = async () => {
     if (authToken) {
       try {
@@ -117,384 +385,213 @@ function MainApp() {
         const data = await res.json();
         if (data.user) {
           setCurrentUser(data.user);
-          addToast('success', 'Pro Tier Aktif!', 'Tüm gelişmiş özelliklerin kilidi açıldı. ⚡');
+          localStorage.setItem('user', JSON.stringify(data.user));
         }
-      } catch (e) {
-        // ignore
+      } catch {
+        // fall through to demo unlock
       }
     }
+    setDemoProUnlocked(true);
+    localStorage.setItem('datagravity_demo_pro', '1');
+    addToast('success', 'Pro Özellikler Aktif', 'Jarvis Sesli Asistan ve tüm gelişmiş özellikler açıldı.');
   };
 
+  const hasAnyCloudKey =
+    Boolean(providerStatus?.geminiConfigured) ||
+    Boolean(providerStatus?.claudeConfigured) ||
+    aiConfig.geminiApiKey.trim().length > 8 ||
+    aiConfig.anthropicApiKey.trim().length > 8;
 
-
-  // Listen for Ctrl+K or Cmd+K keyboard shortcuts globally
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsCommandPaletteOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-
-  const checkApiKeyStatus = async () => {
-    try {
-      const response = await fetch('/api/check-key');
-      const data = await response.json();
-      setHasApiKey(data.hasKey);
-      if (!data.hasKey) {
-        addToast('warning', 'API Anahtarı Eksik', 'GEMINI_API_KEY yapılandırması tanımlı değil.');
-      }
-    } catch (e) {
-      // Ignore check error
-    }
-  };
-
-  useEffect(() => {
-    checkApiKeyStatus();
-  }, []);
-
-  const [engineMode, setEngineMode] = useState<'gemini' | 'python'>('gemini');
-
-  const handleEngineModeChange = (newMode: 'gemini' | 'python') => {
-    setEngineMode(newMode);
-    if (datasetContext) {
-      if (newMode === 'python') {
-        generateOfflineExecutiveReport(datasetContext);
-      } else {
-        generateExecutiveReport(datasetContext);
-      }
-    }
-  };
-
-  const handleDatasetLoaded = (context: DatasetAnalysisContext) => {
-    setDatasetContext(context);
-    setExecutiveReport(null);
-    setReportError(null);
-    setChatHistory([]);
-    setActiveTab('report');
-    if (engineMode === 'python') {
-      generateOfflineExecutiveReport(context);
-    } else {
-      generateExecutiveReport(context);
-    }
-  };
-
-  const [isOfflineReport, setIsOfflineReport] = useState<boolean>(false);
-
-  const generateOfflineExecutiveReport = async (ctxOverride?: DatasetAnalysisContext) => {
-    const ctx = ctxOverride || datasetContext;
-    if (!ctx) return;
-
-    setIsReportLoading(true);
-    setReportError(null);
-    try {
-      const response = await fetch('/api/offline-analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          datasetContext: ctx,
-          dataContext: ctx.contextMarkdown,
-          allData: ctx.allData,
-          filename: ctx.filename,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Çevrimdışı rapor üretilemedi.');
-      }
-
-      setExecutiveReport(data.report);
-      setIsOfflineReport(true);
-      setAudioScript(data.audioScript || null);
-      addToast('success', 'Python Çevrimdışı Rapor Hazır ⚡', 'Python ML motoru ile %100 kesinlikte istatistiksel analiz üretildi.');
-    } catch (err: any) {
-      console.error('Offline report generation error:', err);
-      setReportError(err.message || 'Çevrimdışı rapor oluşturma sırasında bir hata oluştu.');
-      addToast('error', 'Çevrimdışı Analiz Hatası', err.message || 'Rapor oluşturulamadı.');
-    } finally {
-      setIsReportLoading(false);
-    }
-  };
-
-  const generateExecutiveReport = async (
-    ctxOverride?: DatasetAnalysisContext,
-    focusArea?: string
-  ) => {
-    const ctx = ctxOverride || datasetContext;
-    if (!ctx) return;
-
-    setIsReportLoading(true);
-    setReportError(null);
-    try {
-      const response = await fetch('/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          dataContext: ctx.contextMarkdown,
-          datasetContext: ctx,
-          allData: ctx.allData,
-          filename: ctx.filename,
-          focusArea,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        if (response.status === 429) {
-          addToast('warning', 'Yapay Zeka Analisti Yoğun', 'İstek kuyruğa alındı, lütfen birkaç saniye bekleyin...');
-        } else if (response.status === 401) {
-          addToast('error', 'Geçersiz API Anahtarı', 'GEMINI_API_KEY doğrulanamadı.');
-          setHasApiKey(false);
-        } else {
-          addToast('error', 'Rapor Hatası', data.error || 'Yönetici raporu oluşturulamadı.');
-        }
-        throw new Error(data.error || 'Rapor üretilemedi.');
-      }
-
-      setExecutiveReport(data.report);
-      setIsOfflineReport(!!data.isOffline);
-      setReportError(null);
-      setAudioScript(data.audioScript || null);
-      addToast(
-        'success',
-        data.isOffline ? 'Python Çevrimdışı Raporu Devrede ⚡' : 'Rapor Hazır',
-        data.isOffline ? 'API sınırları nedeniyle Python ML motoru ile rapor üretildi.' : 'Yönetici özeti başarıyla oluşturuldu.'
-      );
-
-      // Auto-save to user history if logged in
-      if (authToken && ctx) {
-        fetch('/api/history', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${authToken}`,
-          },
-          body: JSON.stringify({
-            filename: ctx.filename,
-            rowCount: ctx.rowCount,
-            columnCount: ctx.columnCount,
-            report: data.report,
-          }),
-        })
-          .then(() => fetchUserHistory(authToken))
-          .catch(() => {});
-      }
-
-    } catch (err: any) {
-      console.error('Report error:', err);
-      // Store error separately — never pollute the report markdown string
-      setReportError(err.message || 'Analiz raporu oluşturulurken bir sorun yaşandı.');
-      setAudioScript(null);
-    } finally {
-      setIsReportLoading(false);
-    }
-  };
-
-
-  const handleSendMessage = async (question: string) => {
-    if (!datasetContext) return;
-
-    const userMsg: ChatMessage = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: question,
-      timestamp: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setChatHistory((prev) => [...prev, userMsg]);
-    setIsChatLoading(true);
-
-    try {
-      const response = await fetch('/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          dataContext: datasetContext.contextMarkdown,
-          question,
-          chatHistory: chatHistory.map((m) => ({ role: m.role, content: m.content })),
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        if (response.status === 429) {
-          addToast('warning', 'Kota Aşımı (429)', 'API istek sınırı aşıldı.');
-        } else if (response.status === 401) {
-          addToast('error', 'Yetkisiz İstek', 'API Anahtarı doğrulanamadı.');
-          setHasApiKey(false);
-        }
-        throw new Error(data.error || 'Soru yanıtlanamadı.');
-      }
-
-      const aiMsg: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: data.answer,
-        timestamp: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
-      };
-
-      setChatHistory((prev) => [...prev, aiMsg]);
-    } catch (err: any) {
-      const formatted = formatErrorMessage(err);
-      const errorMsg: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: `🚨 **${formatted.title}:** ${formatted.message}`,
-        timestamp: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
-        isError: true,
-      };
-      setChatHistory((prev) => [...prev, errorMsg]);
-    } finally {
-      setIsChatLoading(false);
-    }
-  };
-
-  const handleReset = () => {
-    setDatasetContext(null);
-    setExecutiveReport(null);
-    setReportError(null);
-    setChatHistory([]);
-    setActiveTab('report');
-  };
-
-  const handleAskQuestionFromReport = (questionText: string) => {
-    setActiveTab('chat');
-    handleSendMessage(questionText);
-  };
-
+  const activeEngineLabel = getEngineDisplayInfo(
+    reportMeta.usedEngine || aiConfig.engineMode,
+    reportMeta.usedModel || getActiveModelId(aiConfig)
+  ).modelLabel;
 
   return (
-    <div className="min-h-screen bg-[#07090E] text-slate-100 flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white">
-      {/* Top Navbar */}
+    <div className="min-h-screen bg-[#090B10] text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-[#090B10]">
       <Navbar
         currentFilename={datasetContext?.filename}
         rowCount={datasetContext?.rowCount}
         columnCount={datasetContext?.columnCount}
+        allDatasets={allDatasets}
+        activeDatasetIdx={activeDatasetIdx}
+        onSelectDatasetIdx={handleSelectDatasetIdx}
         onReset={handleReset}
         onExportReport={executiveReport ? () => window.print() : undefined}
-        onExportPPTX={executiveReport ? () => downloadPPTXPresentation(executiveReport, `${datasetContext?.filename || 'rapor'}_sunum.pptx`, datasetContext?.filename) : undefined}
-        onExportMarkdown={executiveReport ? () => downloadMarkdownFile(executiveReport, `${datasetContext?.filename || 'rapor'}_rapor.md`) : undefined}
-        onExportHTML={executiveReport ? () => downloadHTMLFile(executiveReport, `${datasetContext?.filename || 'rapor'}_rapor.html`) : undefined}
-        hasReport={!!executiveReport}
+        onExportPPTX={
+          executiveReport
+            ? () =>
+                downloadPPTXPresentation(
+                  executiveReport,
+                  `${datasetContext?.filename || 'rapor'}_sunum.pptx`,
+                  datasetContext?.filename,
+                  activeEngineLabel
+                )
+            : undefined
+        }
+        onExportMarkdown={
+          executiveReport
+            ? () => downloadMarkdownFile(executiveReport, `${datasetContext?.filename || 'rapor'}_rapor.md`)
+            : undefined
+        }
+        onExportHTML={
+          executiveReport
+            ? () =>
+                downloadHTMLFile(
+                  executiveReport,
+                  `${datasetContext?.filename || 'rapor'}_rapor.html`,
+                  `${datasetContext?.filename || 'DataGravity'} — Yönetici Raporu`,
+                  activeEngineLabel
+                )
+            : undefined
+        }
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         onOpenJarvis={() => {
-          if (currentUser?.plan !== 'pro') {
-            setIsProModalOpen(true);
-          } else {
+          if (currentUser?.plan === 'pro' || demoProUnlocked) {
             setIsJarvisOpen(true);
+          } else {
+            setIsProModalOpen(true);
           }
         }}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         user={currentUser}
         onOpenAuthModal={() => setIsAuthModalOpen(true)}
         onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
         onOpenProModal={() => setIsProModalOpen(true)}
         onLogout={handleLogout}
-        engineMode={engineMode}
+        aiConfig={aiConfig}
         setEngineMode={handleEngineModeChange}
+        providerStatus={providerStatus}
       />
 
-      {/* Command Palette Modal (Ctrl + K) */}
+      <ApiSettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        config={aiConfig}
+        onSaveConfig={updateAiConfig}
+        providerStatus={providerStatus}
+        onRefreshStatus={refreshProviderStatus}
+      />
+
       <CommandPaletteModal
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
         onSelectTab={setActiveTab}
-        onResetDataset={handleReset}
+        onSwitchEngine={handleEngineModeChange}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onResetDataset={datasetContext ? handleReset : undefined}
         onTriggerPPTXExport={
           executiveReport
-            ? () => downloadPPTXPresentation(executiveReport, `${datasetContext?.filename || 'rapor'}_sunum.pptx`, datasetContext?.filename)
+            ? () =>
+                downloadPPTXPresentation(
+                  executiveReport,
+                  `${datasetContext?.filename || 'rapor'}_sunum.pptx`,
+                  datasetContext?.filename,
+                  activeEngineLabel
+                )
             : undefined
         }
       />
 
-      {/* Jarvis Voice Assistant Modal */}
       <JarvisVoiceAssistantModal
         isOpen={isJarvisOpen}
         onClose={() => setIsJarvisOpen(false)}
         context={datasetContext}
+        aiConfig={aiConfig}
         onSelectTab={setActiveTab}
       />
 
-      {/* Auth Modal */}
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
         onLoginSuccess={handleLoginSuccess}
       />
 
-      {/* Pro Upgrade Modal */}
       <ProUpgradeModal
         isOpen={isProModalOpen}
         onClose={() => setIsProModalOpen(false)}
         onUpgradeSuccess={handleUpgradeToProSuccess}
       />
 
-      {/* Analysis History Modal */}
       <AnalysisHistoryModal
         isOpen={isHistoryModalOpen}
         onClose={() => setIsHistoryModalOpen(false)}
         historyList={userHistoryList}
         onSelectHistoryItem={(item) => {
+          if (!datasetContext) {
+            setAllDatasets([
+              {
+                filename: item.filename,
+                rowCount: item.rowCount || 0,
+                columnCount: item.columnCount || 0,
+                columns: [],
+                numericStats: [],
+                categoricalStats: [],
+                headRows: [],
+                allData: [],
+                contextMarkdown: `Kayıtlı geçmiş rapor: ${item.filename}`,
+              },
+            ]);
+            setActiveDatasetIdx(0);
+          }
           setExecutiveReport(item.report);
+          setReportMeta({ usedModel: item.usedModel });
           setActiveTab('report');
           addToast('success', 'Geçmiş Rapor Yüklendi', item.filename);
         }}
       />
 
-
-
-      {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <ApiKeyWarningBanner hasKey={hasApiKey} onRefreshKeyStatus={checkApiKeyStatus} />
+        <ApiKeyWarningBanner
+          hasKey={hasAnyCloudKey}
+          engineMode={aiConfig.engineMode}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onSwitchToPython={() => handleEngineModeChange('python')}
+        />
 
         {!datasetContext ? (
           <FileUploadSection
             onDatasetLoaded={handleDatasetLoaded}
-            onDatasetsLoaded={(contexts) => {
-              // İlk veri setini ana context olarak yükle; Knowledge Graph için hepsi context içinde
-              if (contexts && contexts.length > 0) {
-                handleDatasetLoaded(contexts[0]);
-              }
-            }}
+            onDatasetsLoaded={handleMultipleDatasetsLoaded}
             isLoading={isReportLoading}
             setIsLoading={setIsReportLoading}
-            engineMode={engineMode}
+            aiConfig={aiConfig}
             setEngineMode={handleEngineModeChange}
+            onUpdateModel={handleUpdateModel}
           />
         ) : (
           <div className="space-y-6">
-            {/* Top Stat Overview Cards (Bento Grid) */}
-            <DatasetOverviewCards context={datasetContext} />
+            <DatasetOverviewCards context={datasetContext} aiConfig={aiConfig} />
 
-            {/* Framer Motion Tab Views */}
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.25, ease: 'easeInOut' }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
               >
                 {activeTab === 'report' && (
                   <ExecutiveReportView
                     context={datasetContext}
+                    aiConfig={aiConfig}
+                    providerStatus={providerStatus}
                     reportText={executiveReport}
+                    reportMeta={reportMeta}
                     reportError={reportError}
                     audioScript={audioScript}
                     isLoading={isReportLoading}
-                    onGenerateReport={(focus) => generateExecutiveReport(datasetContext, focus)}
-                    onGenerateOfflineReport={() => generateOfflineExecutiveReport(datasetContext)}
-                    isOfflineReport={isOfflineReport}
-                    onAskQuestionAboutSection={handleAskQuestionFromReport}
+                    onGenerateReport={(focus) =>
+                      generateReport(datasetContext, focus, aiConfig, aiConfig.engineMode === 'python')
+                    }
+                    onGenerateOfflineReport={() =>
+                      generateReport(datasetContext, undefined, aiConfig, true)
+                    }
+                    onAskQuestionAboutSection={handleAskQuestionFromView}
                   />
                 )}
-
 
                 {activeTab === 'chat' && (
                   <DataChatView
@@ -506,18 +603,38 @@ function MainApp() {
                   />
                 )}
 
-                {activeTab === 'charts' && <DataVisualizerView context={datasetContext} />}
+                {activeTab === 'charts' && (
+                  <DataVisualizerView
+                    context={datasetContext}
+                    allDatasets={allDatasets}
+                    onAddDatasets={handleAddDatasets}
+                    aiConfig={aiConfig}
+                    onAskQuestion={handleAskQuestionFromView}
+                  />
+                )}
 
-                {activeTab === 'table' && <DataTableStatsView context={datasetContext} />}
+                {activeTab === 'insights' && (
+                  <div className="space-y-6">
+                    <WhatIfSimulator context={datasetContext} aiConfig={aiConfig} />
+                    <RootCauseAnalystView context={datasetContext} aiConfig={aiConfig} />
+                  </div>
+                )}
+
+                {activeTab === 'table' && (
+                  <DataTableStatsView context={datasetContext} aiConfig={aiConfig} />
+                )}
+
+                {activeTab === 'mlops' && (
+                  <MlOpsStudioView context={datasetContext} aiConfig={aiConfig} />
+                )}
               </motion.div>
             </AnimatePresence>
           </div>
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="py-4 border-t border-white/10 bg-[#07090E] text-center text-xs text-slate-500">
-        <span>DataGravity Analyst • Professional Data Analytics & Gemini 2.0 Flash</span>
+      <footer className="py-4 border-t border-white/[0.06] bg-[#090B10] text-center text-[11px] text-slate-500 font-mono">
+        DataGravity AI v3.0 · Gemini 4 Carbon · Claude 5 (Fable 5.2 / Opus 5.6) · Python ML
       </footer>
     </div>
   );
@@ -532,4 +649,3 @@ export default function App() {
     </ErrorBoundary>
   );
 }
-

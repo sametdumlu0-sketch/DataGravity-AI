@@ -4,14 +4,14 @@ import {
   Send,
   Bot,
   User,
-  Sparkles,
   Trash2,
   HelpCircle,
-  Lightbulb,
-  ArrowDown,
+  Download,
   Loader2,
 } from 'lucide-react';
 import { ChatMessage, DatasetAnalysisContext } from '../types/data';
+import { downloadMarkdownFile } from '../utils/exportUtils';
+import { getEngineDisplayInfo } from '../utils/apiClient';
 
 interface DataChatViewProps {
   context: DatasetAnalysisContext;
@@ -31,12 +31,8 @@ export const DataChatView: React.FC<DataChatViewProps> = ({
   const [inputQuestion, setInputQuestion] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatHistory, isLoading]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -47,154 +43,163 @@ export const DataChatView: React.FC<DataChatViewProps> = ({
     onSendMessage(q);
   };
 
-  const handleChipClick = (chipText: string) => {
-    if (isLoading) return;
-    onSendMessage(chipText);
+  const handleExportChat = () => {
+    const md = chatHistory
+      .map((m) => `### ${m.role === 'user' ? 'Kullanıcı' : 'Veri Danışmanı'} (${m.timestamp})\n\n${m.content}`)
+      .join('\n\n---\n\n');
+    downloadMarkdownFile(`# ${context.filename} — Veri Sohbeti\n\n${md}`, `${context.filename}_sohbet.md`);
   };
 
-  // Generate dataset-tailored suggested prompt chips
   const suggestedChips = [
-    `Bu veri setinde aykırı (outlier) veya şüpheli değerler var mı?`,
-    `Veri kalitesini ve eksik verileri iyileştirmek için ne önerirsin?`,
-    `Sütunlar arasındaki en belirgin korelasyon ve ilişki nedir?`,
-    `Bu verilerle en yüksek başarı sağlayacak ML modeli hangisidir?`,
+    'Bu veri setinde aykırı (outlier) değerler var mı?',
+    'Sayısal sütunların ortalama ve medyan değerleri nelerdir?',
+    'Sütunlar arasındaki en güçlü korelasyon hangisi?',
+    'Bu verilerle hangi ML modeli en iyi sonucu verir?',
   ];
 
   return (
-    <div className="bg-slate-900/50 backdrop-blur-md border border-white/10 rounded-2xl flex flex-col h-[680px] shadow-2xl overflow-hidden">
+    <div className="surface-card rounded-2xl flex flex-col h-[640px] overflow-hidden">
       {/* Header */}
-
-      <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-blue-500/10 border border-blue-500/20 rounded-xl text-blue-400">
-            <Bot className="w-5 h-5" />
+      <div className="px-5 py-3.5 border-b border-white/[0.08] bg-[#0B0E15] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-sky-500/12 border border-sky-500/25 text-sky-400">
+            <Bot className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-              Etkileşimli Veri Danışmanı (ask_data_question)
-            </h3>
-            <p className="text-xs text-slate-400">
-              <span className="text-emerald-400 font-mono">{context.filename}</span> bağlamına özel sorular sorabilirsiniz.
-            </p>
+            <h2 className="text-sm font-bold text-slate-100">Etkileşimli Veri Danışmanı</h2>
+            <p className="text-[11px] text-slate-400 font-mono">{context.filename}</p>
           </div>
         </div>
 
         {chatHistory.length > 0 && (
-          <button
-            onClick={onClearHistory}
-            className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 text-xs text-slate-400 hover:text-rose-400 bg-slate-800 hover:bg-slate-800/80 rounded-lg transition"
-            title="Sohbet Geçmişini Temizle"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sohbeti Temizle</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportChat}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Dışa Aktar</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClearHistory}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-rose-300 bg-white/[0.04] border border-white/[0.07] transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Temizle</span>
+            </button>
+          </div>
         )}
       </div>
 
-      {/* Suggested Prompt Chips */}
-      <div className="px-6 py-3 border-b border-slate-800/60 bg-slate-950/40 overflow-x-auto scrollbar-none flex items-center gap-2 text-xs">
-        <Lightbulb className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-        <span className="text-slate-400 font-medium flex-shrink-0">Örnek Sorular:</span>
-        <div className="flex items-center gap-2">
-          {suggestedChips.map((chip, idx) => (
-            <button
-              key={idx}
-              onClick={() => handleChipClick(chip)}
-              disabled={isLoading}
-              className="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 hover:border-indigo-500/50 transition whitespace-nowrap text-xs flex-shrink-0"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
+      {/* Prompt Chips */}
+      <div className="px-5 py-2.5 border-b border-white/[0.06] bg-[#0B0E15]/60 overflow-x-auto scrollbar-none flex items-center gap-2">
+        {suggestedChips.map((chip, idx) => (
+          <button
+            key={idx}
+            type="button"
+            onClick={() => !isLoading && onSendMessage(chip)}
+            disabled={isLoading}
+            className="px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 text-[11px] whitespace-nowrap transition flex-shrink-0"
+          >
+            {chip}
+          </button>
+        ))}
       </div>
 
-      {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
         {chatHistory.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4">
-            <div className="p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl text-indigo-400">
-              <HelpCircle className="w-8 h-8" />
+          <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
+            <div className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-slate-400">
+              <HelpCircle className="w-6 h-6" />
             </div>
-            <div className="max-w-md space-y-2">
-              <h4 className="text-base font-bold text-slate-200">
-                Veri Setiniz Hakkında İstediğinizi Sorun
-              </h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Yapay Zeka Danışmanınız, yüklenen verinin satır, sütun ve istatistiksel özetlerini değerlendirerek net ve rakamsal yanıtlar verir.
+            <div className="max-w-sm space-y-1">
+              <h3 className="text-sm font-bold text-slate-200">Veriniz hakkında soru sorun</h3>
+              <p className="text-xs text-slate-400">
+                Ortalama, korelasyon, anomali veya stratejik öneriler isteyin. Yanıtlar aktif motora göre anında üretilir.
               </p>
             </div>
           </div>
         )}
 
-        {chatHistory.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex items-start space-x-3 ${
-              msg.role === 'user' ? 'justify-end' : 'justify-start'
-            }`}
-          >
-            {msg.role === 'assistant' && (
-              <div className="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 flex-shrink-0 mt-0.5">
-                <Bot className="w-4 h-4" />
-              </div>
-            )}
-
+        {chatHistory.map((msg) => {
+          const badge = msg.usedEngine ? getEngineDisplayInfo(msg.usedEngine, msg.usedModel) : null;
+          return (
             <div
-              className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
-                msg.role === 'user'
-                  ? 'bg-indigo-600 text-white rounded-tr-none'
-                  : 'bg-slate-800 text-slate-200 border border-slate-700/80 rounded-tl-none'
-              } ${msg.isError ? 'bg-rose-950/60 border-rose-500/50 text-rose-200' : ''}`}
+              key={msg.id}
+              className={`flex items-start gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
-              <div className="prose prose-invert max-w-none text-xs sm:text-sm prose-p:my-1 prose-pre:bg-slate-900 prose-pre:p-2 prose-pre:rounded-lg">
-                <ReactMarkdown>{msg.content}</ReactMarkdown>
-              </div>
-              <span className="text-[10px] opacity-60 block text-right mt-1 font-mono">
-                {msg.timestamp}
-              </span>
-            </div>
+              {msg.role === 'assistant' && (
+                <div className="w-7 h-7 rounded-lg bg-sky-500/12 border border-sky-500/25 flex items-center justify-center text-sky-400 flex-shrink-0 mt-0.5">
+                  <Bot className="w-3.5 h-3.5" />
+                </div>
+              )}
 
-            {msg.role === 'user' && (
-              <div className="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 flex-shrink-0 mt-0.5">
-                <User className="w-4 h-4" />
+              <div
+                className={`max-w-[82%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                  msg.role === 'user'
+                    ? 'bg-sky-500 text-[#090B10] font-medium rounded-tr-sm'
+                    : msg.isError
+                    ? 'bg-rose-950/50 border border-rose-500/30 text-rose-200 rounded-tl-sm'
+                    : 'bg-[#0B0E15] border border-white/[0.08] text-slate-200 rounded-tl-sm'
+                }`}
+              >
+                <div className={msg.role === 'user' ? '' : 'prose prose-invert max-w-none prose-xs prose-p:my-1 prose-code:text-emerald-300'}>
+                  {msg.role === 'user' ? msg.content : <ReactMarkdown>{msg.content}</ReactMarkdown>}
+                </div>
+
+                <div className={`flex items-center gap-2 mt-1.5 text-[10px] font-mono ${msg.role === 'user' ? 'text-[#090B10]/70 justify-end' : 'text-slate-500 justify-between'}`}>
+                  {badge && !msg.isError && (
+                    <span className="truncate">{badge.modelLabel}</span>
+                  )}
+                  <span className="tabular-nums">
+                    {msg.timestamp}
+                    {msg.latencyMs ? ` · ${msg.latencyMs}ms` : ''}
+                  </span>
+                </div>
               </div>
-            )}
-          </div>
-        ))}
+
+              {msg.role === 'user' && (
+                <div className="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.09] flex items-center justify-center text-slate-300 flex-shrink-0 mt-0.5">
+                  <User className="w-3.5 h-3.5" />
+                </div>
+              )}
+            </div>
+          );
+        })}
 
         {isLoading && (
-          <div className="flex items-start space-x-3 justify-start">
-            <div className="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 flex-shrink-0">
-              <Bot className="w-4 h-4" />
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-sky-500/12 border border-sky-500/25 flex items-center justify-center text-sky-400">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
             </div>
-            <div className="bg-slate-800 border border-slate-700/80 rounded-2xl rounded-tl-none px-4 py-3 text-slate-300 text-xs flex items-center space-x-2">
-              <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
-              <span>Veriler inceleniyor ve yanıt hazırlanıyor...</span>
+            <div className="px-4 py-2.5 rounded-2xl bg-[#0B0E15] border border-white/[0.08] text-xs text-slate-400">
+              Veriler inceleniyor...
             </div>
           </div>
         )}
-
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Box */}
-      <form onSubmit={handleSubmit} className="p-4 border-t border-slate-800 bg-slate-900">
-        <div className="flex items-center space-x-2">
+      {/* Input */}
+      <form onSubmit={handleSubmit} className="p-4 border-t border-white/[0.08] bg-[#0B0E15]">
+        <div className="flex items-center gap-2">
           <input
             type="text"
             value={inputQuestion}
             onChange={(e) => setInputQuestion(e.target.value)}
-            placeholder="Örn: En karlı kategori hangisidir? veya Eksik verileri nasıl doldurmalıyım?"
+            placeholder="Veri setiniz hakkında bir soru yazın..."
             disabled={isLoading}
-            className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+            className="flex-1 bg-[#11151E] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition"
           />
           <button
             type="submit"
             disabled={!inputQuestion.trim() || isLoading}
-            className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-xl text-xs sm:text-sm font-semibold transition flex items-center space-x-1"
+            className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-[#090B10] text-xs font-bold transition flex items-center gap-1.5"
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Gönder</span>
           </button>
         </div>

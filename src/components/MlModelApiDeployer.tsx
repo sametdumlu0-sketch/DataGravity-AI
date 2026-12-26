@@ -5,7 +5,6 @@ import {
   RefreshCw,
   Copy,
   Check,
-  Play,
   Terminal,
   Cpu,
   BarChart2,
@@ -13,9 +12,9 @@ import {
   AlertTriangle,
   Code2,
   Send,
-  Layers,
 } from 'lucide-react';
-import { DatasetAnalysisContext } from '../types/data';
+import { AiRuntimeConfig, DatasetAnalysisContext } from '../types/data';
+import { aiFetch, getActiveModelId, getEngineDisplayInfo } from '../utils/apiClient';
 
 interface FeatureImportance {
   feature: string;
@@ -34,6 +33,7 @@ interface DeployedModelInfo {
   curlCode: string;
   pythonCode: string;
   jsCode: string;
+  usedModel?: string;
 }
 
 interface PredictionResponse {
@@ -45,32 +45,36 @@ interface PredictionResponse {
 
 interface MlModelApiDeployerProps {
   context: DatasetAnalysisContext;
+  aiConfig: AiRuntimeConfig;
 }
 
-export const MlModelApiDeployer: React.FC<MlModelApiDeployerProps> = ({ context }) => {
-  const [targetVariable, setTargetVariable] = useState<string>('');
+export const MlModelApiDeployer: React.FC<MlModelApiDeployerProps> = ({
+  context,
+  aiConfig,
+}) => {
+  const [targetVariable, setTargetVariable] = useState('');
   const [modelInfo, setModelInfo] = useState<DeployedModelInfo | null>(null);
-  const [isDeploying, setIsDeploying] = useState<boolean>(false);
+  const [isDeploying, setIsDeploying] = useState(false);
   const [deployError, setDeployError] = useState<string | null>(null);
 
-  // Live Test Client (Postman-like Mini Workbench) State
   const [inputValues, setInputValues] = useState<Record<string, any>>({});
-  const [isPredicting, setIsPredicting] = useState<boolean>(false);
+  const [isPredicting, setIsPredicting] = useState(false);
   const [predictionResult, setPredictionResult] = useState<PredictionResponse | null>(null);
   const [predictError, setPredictError] = useState<string | null>(null);
 
-  // Active Code Snippet Tab
   const [activeCodeTab, setActiveCodeTab] = useState<'curl' | 'python' | 'js'>('curl');
-  const [copiedCode, setCopiedCode] = useState<boolean>(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
-  // Set default target variable on load
+  const engineInfo = getEngineDisplayInfo(aiConfig.engineMode, getActiveModelId(aiConfig));
+
   useEffect(() => {
     if (context.columns.length > 0) {
-      setTargetVariable(context.columns[0].name);
+      setTargetVariable(context.columns[context.columns.length - 1].name);
+      setModelInfo(null);
+      setPredictionResult(null);
     }
-  }, [context]);
+  }, [context.filename, context.columns]);
 
-  // Handle Deploying Model
   const handleDeployModel = async () => {
     if (!targetVariable) return;
     setIsDeploying(true);
@@ -79,24 +83,19 @@ export const MlModelApiDeployer: React.FC<MlModelApiDeployerProps> = ({ context 
     setPredictionResult(null);
 
     try {
-      const response = await fetch('/api/deploy-model', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await aiFetch<DeployedModelInfo>(
+        '/api/deploy-model',
+        {
           dataContext: context.contextMarkdown,
           targetVariable,
           sampleRows: context.allData.slice(0, 5),
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'ML Modeli canlıya alınamadı.');
-      }
-
+          allData: context.allData,
+          filename: context.filename,
+        },
+        aiConfig
+      );
       setModelInfo(data);
 
-      // Pre-fill initial input values from sample data
       const initialInputs: Record<string, any> = {};
       context.columns.forEach((col) => {
         if (col.name !== targetVariable) {
@@ -105,192 +104,181 @@ export const MlModelApiDeployer: React.FC<MlModelApiDeployerProps> = ({ context 
       });
       setInputValues(initialInputs);
     } catch (err: any) {
-      console.error('Deploy model error:', err);
-      setDeployError(err.message || 'Model yayını sırasında bir hata oluştu.');
+      setDeployError(err.message || 'ML Modeli eğitilemedi.');
     } finally {
       setIsDeploying(false);
     }
   };
 
-  // Handle Live Inference Prediction
-  const handlePredictInference = async () => {
+  const handlePredict = async () => {
     setIsPredicting(true);
     setPredictError(null);
-
     try {
-      const response = await fetch('/api/predict-model', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await aiFetch<PredictionResponse>(
+        '/api/predict-model',
+        {
           targetVariable,
           inputData: inputValues,
           dataContext: context.contextMarkdown,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Tahmin gerçekleştirilemedi.');
-      }
-
+          allData: context.allData,
+          filename: context.filename,
+        },
+        aiConfig
+      );
       setPredictionResult(data);
     } catch (err: any) {
-      console.error('Prediction inference error:', err);
-      setPredictError(err.message || 'Tahmin alınırken bir hata oluştu.');
+      setPredictError(err.message || 'Tahmin alınamadı.');
     } finally {
       setIsPredicting(false);
     }
   };
 
-  const copyToClipboard = (text: string) => {
+  const copyCode = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
+  const maxImportance = Math.max(
+    ...(modelInfo?.featureImportances || []).map((f) => Number(f.importance) || 0),
+    1
+  );
+
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-slate-950 via-blue-950/40 to-slate-950 border border-blue-800/40 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-start space-x-4">
-          <div className="p-3 bg-blue-500/15 border border-blue-500/30 rounded-2xl text-blue-400 shadow-inner">
-            <Zap className="w-7 h-7 animate-pulse text-amber-400" />
+    <div className="surface-card rounded-2xl p-6 space-y-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-xl bg-sky-500/12 border border-sky-500/25 text-sky-400">
+            <Zap className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center space-x-2">
-              <h3 className="text-base font-extrabold text-slate-100">
-                ⚡ Canlı ML Model & REST API Üretici (MLOps Workbench)
-              </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-xs font-semibold border border-blue-500/30">
-                Scikit-Learn & REST API
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-bold text-slate-100">ML Model Eğitici & REST API Workbench</h3>
+              <span className={`px-2 py-0.5 rounded-md border text-[10px] font-mono ${engineInfo.badgeClass}`}>
+                {engineInfo.modelLabel}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-1 max-w-xl leading-relaxed">
-              Herhangi bir sütunu hedef değişken seçin. Yapay zeka canlı bir ML tahmin modeli ve kullanıma hazır cURL / Python / JS API istek kodları oluştursun.
+            <p className="text-xs text-slate-400 mt-0.5">
+              Hedef değişkeni seçin; RandomForest modeli eğitilsin, öznitelik önemlilikleri ve canlı tahmin istemcisi oluşturulsun.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Target Variable Selector Card */}
-      <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-slate-200 mb-1 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-blue-400" />
-              <span>Tahmin Edilecek Hedef Değişken (Target Variable):</span>
-            </label>
-            <select
-              value={targetVariable}
-              onChange={(e) => setTargetVariable(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-slate-100 font-bold focus:outline-none focus:border-blue-500"
-            >
-              {context.columns.map((c) => (
-                <option key={c.name} value={c.name}>
-                  🎯 {c.name} ({c.type})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="pt-4 sm:pt-5">
-            <button
-              type="button"
-              onClick={handleDeployModel}
-              disabled={isDeploying}
-              className="w-full px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition flex items-center justify-center space-x-2 disabled:opacity-50"
-            >
-              {isDeploying ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                  <span>Model Canlıya Alınıyor...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span>✨ ML Modelini Canlıya Al & API Üret</span>
-                </>
-              )}
-            </button>
-          </div>
+      {/* Target selector */}
+      <div className="p-4 rounded-xl bg-[#0B0E15] border border-white/[0.08] flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+        <div className="flex-1 space-y-1">
+          <label className="text-[11px] font-semibold text-slate-400 block">
+            Hedef Değişken (Target)
+          </label>
+          <select
+            value={targetVariable}
+            onChange={(e) => setTargetVariable(e.target.value)}
+            className="w-full bg-[#11151E] border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-100 font-medium focus:outline-none focus:border-sky-500"
+          >
+            {context.columns.map((c) => (
+              <option key={c.name} value={c.name}>
+                {c.name} ({c.type})
+              </option>
+            ))}
+          </select>
         </div>
 
-        {deployError && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center space-x-2">
-            <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0" />
-            <span>{deployError}</span>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={handleDeployModel}
+          disabled={isDeploying}
+          className="px-5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-[#090B10] font-bold text-xs transition inline-flex items-center justify-center gap-2 whitespace-nowrap h-[34px]"
+        >
+          {isDeploying ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+          <span>{isDeploying ? 'Eğitiliyor...' : 'Modeli Eğit & API Oluştur'}</span>
+        </button>
       </div>
 
-      {/* Deployed Model Dashboard */}
+      {deployError && (
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+          <span>{deployError}</span>
+        </div>
+      )}
+
       {modelInfo && (
-        <div className="space-y-6">
-          {/* Model Metrics & Name Banner */}
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-inner flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-2.5 bg-blue-500/20 rounded-xl text-blue-400 border border-blue-500/30">
-                <Cpu className="w-6 h-6" />
+        <div className="space-y-5">
+          {/* Metrics Strip */}
+          <div className="p-4 rounded-xl bg-[#0B0E15] border border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-emerald-500/12 border border-emerald-500/25 text-emerald-400">
+                <Cpu className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                  <span>{modelInfo.modelName}</span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
-                    🔴 Canlı REST API
-                  </span>
-                </h4>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Hedef: <strong className="text-blue-300">{modelInfo.targetVariable}</strong>
+                <h4 className="text-sm font-bold text-white">{modelInfo.modelName}</h4>
+                <p className="text-xs text-slate-400">
+                  Hedef: <span className="font-mono text-sky-300">{modelInfo.targetVariable}</span>
                 </p>
               </div>
             </div>
 
-            {/* Metrics Badges */}
-            <div className="flex items-center space-x-3">
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                <span className="text-[10px] text-slate-500 block font-semibold">Doğruluk (Accuracy)</span>
-                <span className="text-xs font-bold text-emerald-400 font-mono">
-                  {modelInfo.modelMetrics?.accuracy || '%92'}
-                </span>
-              </div>
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                <span className="text-[10px] text-slate-500 block font-semibold">F1-Score</span>
-                <span className="text-xs font-bold text-indigo-400 font-mono">
-                  {modelInfo.modelMetrics?.f1Score || '0.89'}
-                </span>
-              </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {[
+                ['Doğruluk / R²', modelInfo.modelMetrics?.accuracy || '-', 'text-emerald-400'],
+                ['F1 / MAE', modelInfo.modelMetrics?.f1Score || '-', 'text-sky-400'],
+                ['Tip / AUC', modelInfo.modelMetrics?.rocAuc || '-', 'text-amber-400'],
+              ].map(([label, val, color]) => (
+                <div key={label} className="px-3 py-1.5 rounded-lg bg-[#11151E] border border-white/[0.07] text-center min-w-[90px]">
+                  <span className="text-[10px] text-slate-500 block">{label}</span>
+                  <span className={`text-xs font-mono font-bold tabular-nums ${color}`}>{val}</span>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Interactive Live Testing Client (Postman Mini Workbench) */}
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-inner">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          {/* Feature Importances Bars */}
+          {Array.isArray(modelInfo.featureImportances) && modelInfo.featureImportances.length > 0 && (
+            <div className="p-5 rounded-xl bg-[#0B0E15] border border-white/[0.08] space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                <BarChart2 className="w-4 h-4 text-sky-400" />
+                <span>Öznitelik Önemlilikleri (Feature Importances)</span>
+              </div>
+              <div className="space-y-2.5">
+                {modelInfo.featureImportances.map((fi, idx) => (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex justify-between text-xs font-mono">
+                      <span className="text-slate-300">{fi.feature}</span>
+                      <span className="text-sky-300 font-bold tabular-nums">%{fi.importance}</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-[#11151E] overflow-hidden">
+                      <div
+                        className="h-full bg-sky-500 rounded-full transition-all duration-500"
+                        style={{ width: `${Math.min(100, (Number(fi.importance) / maxImportance) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Mini Postman Workbench */}
+          <div className="p-5 rounded-xl bg-[#0B0E15] border border-white/[0.08] space-y-4">
+            <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.07]">
               <h4 className="text-xs font-bold text-slate-100 flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-emerald-400" />
-                🧪 Canlı Tahmin Test İstemcisi (Postman Mini API Workbench)
+                Canlı Tahmin Test İstemcisi
               </h4>
-              <span className="px-2 py-0.5 rounded bg-slate-900 text-slate-400 text-[10px] font-mono border border-slate-800">
-                POST /api/predict-model
-              </span>
+              <span className="text-[10px] font-mono text-slate-500">POST /api/predict-model</span>
             </div>
 
-            {/* Input Form Controls */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {context.columns
                 .filter((c) => c.name !== targetVariable)
                 .map((col) => (
                   <div key={col.name} className="space-y-1">
-                    <label className="block text-[11px] font-semibold text-slate-300 font-mono truncate">
-                      {col.name}:
-                    </label>
+                    <label className="text-[11px] font-mono text-slate-400 truncate block">{col.name}</label>
                     <input
                       type="text"
                       value={inputValues[col.name] ?? ''}
-                      onChange={(e) =>
-                        setInputValues({ ...inputValues, [col.name]: e.target.value })
-                      }
-                      placeholder={`Değer girin...`}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-blue-500"
+                      onChange={(e) => setInputValues({ ...inputValues, [col.name]: e.target.value })}
+                      className="w-full bg-[#11151E] border border-white/10 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-500"
                     />
                   </div>
                 ))}
@@ -298,99 +286,69 @@ export const MlModelApiDeployer: React.FC<MlModelApiDeployerProps> = ({ context 
 
             <button
               type="button"
-              onClick={handlePredictInference}
+              onClick={handlePredict}
               disabled={isPredicting}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center space-x-2 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs transition"
             >
-              {isPredicting ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                  <span>Tahmin Yapılıyor...</span>
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4 text-white" />
-                  <span>🚀 Canlı Tahmin Yap (POST /api/predict-model)</span>
-                </>
-              )}
+              {isPredicting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              <span>{isPredicting ? 'Tahmin Yapılıyor...' : 'Canlı Tahmin Çalıştır'}</span>
             </button>
 
             {predictError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center space-x-2">
-                <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0" />
-                <span>{predictError}</span>
+              <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
+                {predictError}
               </div>
             )}
 
-            {/* Prediction Result Display Box */}
             {predictionResult && (
-              <div className="p-5 rounded-xl bg-indigo-950/30 border border-indigo-500/30 space-y-3 animate-fadeIn">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    Tahmin Sonucu:
+              <div className="p-4 rounded-xl bg-[#11151E] border border-emerald-500/30 space-y-2 animate-fadeIn">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+                    <CheckCircle2 className="w-4 h-4" /> Tahmin Sonucu
                   </span>
-                  <span className="px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-mono font-bold">
-                    %{predictionResult.confidenceScore || 85} Güven Oranı
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[11px] font-bold tabular-nums">
+                    %{predictionResult.confidenceScore} güven
                   </span>
                 </div>
-
-                <div className="text-base font-extrabold text-slate-100 font-mono">
+                <div className="text-base font-extrabold text-white font-mono">
                   {predictionResult.prediction}
                 </div>
-
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {predictionResult.explanation}
-                </p>
-
+                <p className="text-xs text-slate-300">{predictionResult.explanation}</p>
                 {predictionResult.recommendedAction && (
-                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
-                    <strong>💡 Önerilen Aksiyon:</strong> {predictionResult.recommendedAction}
-                  </div>
+                  <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2.5">
+                    <strong>Öneri:</strong> {predictionResult.recommendedAction}
+                  </p>
                 )}
               </div>
             )}
           </div>
 
-          {/* API Code Snippets (cURL, Python, JS) */}
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center space-x-2">
-                <Code2 className="w-4 h-4 text-blue-400" />
-                <h4 className="text-xs font-bold text-slate-100">Hazır API İstek Kodları</h4>
+          {/* Code Snippets */}
+          <div className="p-5 rounded-xl bg-[#0B0E15] border border-white/[0.08] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                <Code2 className="w-4 h-4 text-sky-400" />
+                <span>API İstek Örnekleri</span>
               </div>
-
-              <div className="flex items-center space-x-2">
-                <div className="flex items-center bg-slate-900 rounded-lg p-1 border border-slate-800 text-xs">
-                  <button
-                    onClick={() => setActiveCodeTab('curl')}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold transition ${
-                      activeCodeTab === 'curl' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    cURL
-                  </button>
-                  <button
-                    onClick={() => setActiveCodeTab('python')}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold transition ${
-                      activeCodeTab === 'python' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Python
-                  </button>
-                  <button
-                    onClick={() => setActiveCodeTab('js')}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold transition ${
-                      activeCodeTab === 'js' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    JavaScript
-                  </button>
+              <div className="flex items-center gap-2">
+                <div className="flex p-0.5 rounded-lg bg-[#11151E] border border-white/[0.08] text-[11px]">
+                  {(['curl', 'python', 'js'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setActiveCodeTab(t)}
+                      className={`px-2.5 py-1 rounded-md font-mono font-semibold transition ${
+                        activeCodeTab === t ? 'bg-sky-500/20 text-sky-300' : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {t === 'js' ? 'JavaScript' : t === 'python' ? 'Python' : 'cURL'}
+                    </button>
+                  ))}
                 </div>
-
                 <button
+                  type="button"
                   onClick={() =>
-                    copyToClipboard(
+                    copyCode(
                       activeCodeTab === 'curl'
                         ? modelInfo.curlCode
                         : activeCodeTab === 'python'
@@ -398,15 +356,15 @@ export const MlModelApiDeployer: React.FC<MlModelApiDeployerProps> = ({ context 
                         : modelInfo.jsCode
                     )
                   }
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition flex items-center gap-1.5"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 text-[11px]"
                 >
-                  {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedCode ? 'Kopyalandı!' : 'Kodu Kopyala'}</span>
+                  {copiedCode ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedCode ? 'Kopyalandı' : 'Kopyala'}</span>
                 </button>
               </div>
             </div>
 
-            <pre className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs font-mono text-emerald-300 overflow-x-auto">
+            <pre className="bg-[#11151E] border border-white/[0.07] rounded-lg p-3.5 text-[11px] font-mono text-emerald-300 overflow-x-auto">
               <code>
                 {activeCodeTab === 'curl'
                   ? modelInfo.curlCode

@@ -6,22 +6,21 @@ import {
   Copy,
   Check,
   FileText,
-  Bot,
   Download,
   Printer,
   Globe,
   FileType,
   ChevronDown,
   Presentation,
-  Mic,
-  Volume2,
-  VolumeX,
   Play,
   Pause,
   Square,
   Radio,
   Share2,
   Video,
+  MessageSquare,
+  Clock,
+  Terminal,
 } from 'lucide-react';
 import {
   downloadMarkdownFile,
@@ -29,61 +28,71 @@ import {
   triggerPrintOrPDF,
   downloadPPTXPresentation,
 } from '../utils/exportUtils';
-import { DatasetAnalysisContext } from '../types/data';
+import {
+  AiRuntimeConfig,
+  DatasetAnalysisContext,
+  EngineMeta,
+  ProviderStatus,
+} from '../types/data';
+import { getActiveModelId, getEngineDisplayInfo } from '../utils/apiClient';
 import { MultiAgentCouncilView } from './MultiAgentCouncilView';
+import { ModelCompareView } from './ModelCompareView';
 import { SmartAiLoader } from './SmartAiLoader';
 import { ReportDispatcherModal } from './ReportDispatcherModal';
 import { DataReelModal } from './DataReelModal';
 import { SleekErrorCard } from './SleekErrorCard';
 
-
 interface ExecutiveReportViewProps {
   context: DatasetAnalysisContext;
+  aiConfig: AiRuntimeConfig;
+  providerStatus: ProviderStatus | null;
   reportText: string | null;
+  reportMeta: EngineMeta;
   reportError?: string | null;
   audioScript?: string | null;
   isLoading: boolean;
   onGenerateReport: (focusArea?: string) => void;
-  onGenerateOfflineReport?: () => void;
-  onAskQuestionAboutSection?: (sectionTitle: string) => void;
-  isOfflineReport?: boolean;
+  onGenerateOfflineReport: () => void;
+  onAskQuestionAboutSection: (question: string) => void;
 }
 
-
-
 const FOCUS_AREAS = [
-  { id: 'Tümü', label: '🎯 Genel Analiz', desc: 'Dengeli ve tam veri değerlendirmesi' },
-  { id: 'Maliyet & Karlılık', label: '💰 Karlılık & Maliyet', desc: 'Marjlar, indirimler ve finansal verimlilik' },
-  { id: 'Müşteri Kayıp (Churn)', label: '⚠️ Risk & Müşteri Kaybı', desc: 'Abonelik süreleri ve sadakat faktörleri' },
-  { id: 'Büyüme & Satış', label: '📈 Satış & Büyüme Trendleri', desc: 'Kategoriler, bölgeler ve hacim potansiyeli' },
-  { id: 'Makine Öğrenmesi & Tahminleme', label: '🤖 ML & Yapay Zeka Odaklı', desc: 'Modelleme, hedef değişken ve feature engineering' },
+  { id: 'Tümü', label: 'Genel Analiz' },
+  { id: 'Maliyet & Karlılık', label: 'Kârlılık & Maliyet' },
+  { id: 'Müşteri Kayıp (Churn)', label: 'Risk & Churn' },
+  { id: 'Büyüme & Satış', label: 'Satış & Büyüme' },
+  { id: 'Makine Öğrenmesi & Tahminleme', label: 'ML & Tahminleme' },
 ];
 
 export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
   context,
+  aiConfig,
+  providerStatus,
   reportText,
+  reportMeta,
   reportError,
   audioScript,
   isLoading,
   onGenerateReport,
   onGenerateOfflineReport,
   onAskQuestionAboutSection,
-  isOfflineReport = false,
 }) => {
-  const [selectedFocus, setSelectedFocus] = useState<string>('Tümü');
+  const [selectedFocus, setSelectedFocus] = useState('Tümü');
   const [copied, setCopied] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [isDispatcherOpen, setIsDispatcherOpen] = useState(false);
   const [isReelOpen, setIsReelOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-
-
-  // Web Speech API Audio Player State
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [isPausedAudio, setIsPausedAudio] = useState(false);
 
-  // Stop audio on unmount or report reset
+  const activeInfo = getEngineDisplayInfo(
+    reportMeta.usedEngine || aiConfig.engineMode,
+    reportMeta.usedModel || getActiveModelId(aiConfig)
+  );
+  const requestedInfo = getEngineDisplayInfo(aiConfig.engineMode, getActiveModelId(aiConfig));
+
   useEffect(() => {
     return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -92,10 +101,18 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
     };
   }, [reportText]);
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowExportMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const getSpokenText = () => {
-    if (audioScript && audioScript.trim().length > 10) {
-      return audioScript;
-    }
+    if (audioScript && audioScript.trim().length > 10) return audioScript;
     if (!reportText) return '';
     return reportText
       .replace(/^#+\s*/gim, '')
@@ -110,62 +127,45 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
       alert('Tarayıcınız sesli okuma özelliğini (Web Speech API) desteklememektedir.');
       return;
     }
-
     if (isPausedAudio) {
       window.speechSynthesis.resume();
       setIsPausedAudio(false);
       setIsPlayingAudio(true);
       return;
     }
-
     window.speechSynthesis.cancel();
+    const text = getSpokenText();
+    if (!text) return;
 
-    const textToRead = getSpokenText();
-    if (!textToRead) return;
-
-    const utterance = new SpeechSynthesisUtterance(textToRead);
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'tr-TR';
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-
-    const voices = window.speechSynthesis.getVoices();
-    const trVoice = voices.find((v) => v.lang.includes('tr') || v.lang.includes('TR'));
-    if (trVoice) {
-      utterance.voice = trVoice;
-    }
-
+    const trVoice = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().includes('tr'));
+    if (trVoice) utterance.voice = trVoice;
     utterance.onstart = () => {
       setIsPlayingAudio(true);
       setIsPausedAudio(false);
     };
-
     utterance.onend = () => {
       setIsPlayingAudio(false);
       setIsPausedAudio(false);
     };
-
     utterance.onerror = () => {
       setIsPlayingAudio(false);
       setIsPausedAudio(false);
     };
-
     window.speechSynthesis.speak(utterance);
   };
 
   const handlePauseAudio = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.pause();
-      setIsPausedAudio(true);
-      setIsPlayingAudio(false);
-    }
+    window.speechSynthesis?.pause();
+    setIsPausedAudio(true);
+    setIsPlayingAudio(false);
   };
 
   const handleStopAudio = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      setIsPlayingAudio(false);
-      setIsPausedAudio(false);
-    }
+    window.speechSynthesis?.cancel();
+    setIsPlayingAudio(false);
+    setIsPausedAudio(false);
   };
 
   const handleCopy = () => {
@@ -180,145 +180,118 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
     onGenerateReport(focusId === 'Tümü' ? undefined : focusId);
   };
 
-  // Close dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowExportMenu(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-
-  }, []);
-
   return (
     <div className="space-y-6">
-      {/* Top Banner & Focus Selector */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4 no-print">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-400">
-              <Sparkles className="w-6 h-6" />
+      {/* Control Header */}
+      <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-4 no-print">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-bold text-white">Yönetici Analiz Raporu</h2>
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-[11px] font-mono ${activeInfo.badgeClass}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${activeInfo.dotClass}`} />
+                {activeInfo.modelLabel}
+              </span>
+              {reportMeta.latencyMs !== undefined && reportText && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.07] text-[10px] font-mono text-slate-400 tabular-nums">
+                  <Clock className="w-3 h-3" /> {reportMeta.latencyMs} ms
+                </span>
+              )}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                  Otomatik Yönetici Raporu (Executive Summary)
-                </h2>
-                {isOfflineReport ? (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-1">
-                    ⚡ Python Çevrimdışı ML Motoru
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-xs font-semibold flex items-center gap-1">
-                    🤖 Gemini 2.0 Flash AI
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {isOfflineReport
-                  ? 'Python (Pandas, SciPy, Scikit-Learn IsolationForest) ile %100 istatistiksel ve ML analizi.'
-                  : 'Gemini AI ve hibrit Python istatistik motoru tarafından hazırlanan teknik rapor.'}
-              </p>
-            </div>
+            <p className="text-xs text-slate-400">
+              {reportMeta.isOffline
+                ? 'Python (Pandas, SciPy, Scikit-Learn IsolationForest) ile deterministik istatistik raporu.'
+                : 'Seçili AI motoru ile oluşturulan teknik özet, stratejik aksiyonlar ve 45s sesli özet.'}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {onGenerateOfflineReport && (
-              <button
-                type="button"
-                onClick={onGenerateOfflineReport}
-                disabled={isLoading}
-                title="API kotasından harcamadan anında Python ile istatistiksel ve ML analizi yapar."
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 shadow-sm transition disabled:opacity-50"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                <span>⚡ Python Çevrimdışı Analiz Et</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onGenerateOfflineReport}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 transition disabled:opacity-50"
+            >
+              <Terminal className="w-3.5 h-3.5" />
+              <span>Python Analizi</span>
+            </button>
 
             {reportText && (
               <>
                 <button
-                  id="download-pptx-btn"
                   type="button"
-                  onClick={() => downloadPPTXPresentation(reportText, 'yonetici_sunumu.pptx')}
-                  className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-amber-600 via-orange-600 to-amber-500 hover:from-amber-500 hover:to-orange-500 text-white shadow-md transition"
+                  onClick={() =>
+                    downloadPPTXPresentation(
+                      reportText,
+                      `${context.filename}_sunum.pptx`,
+                      context.filename,
+                      activeInfo.modelLabel
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 transition"
                 >
                   <Presentation className="w-3.5 h-3.5" />
-                  <span>📊 PowerPoint (.pptx) Olarak İndir</span>
+                  <span>PPTX</span>
                 </button>
 
                 <button
-                  id="copy-report-text-btn"
+                  type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 transition"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
-                  <span>{copied ? 'Kopyalandı!' : 'Kopyala'}</span>
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? 'Kopyalandı' : 'Kopyala'}</span>
                 </button>
 
-                {/* Client-side Export Dropdown */}
                 <div className="relative" ref={dropdownRef}>
                   <button
                     type="button"
-                    onClick={() => setShowExportMenu(!showExportMenu)}
-                    className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition"
+                    onClick={() => setShowExportMenu((v) => !v)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 transition"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Dışa Aktar</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>İndir</span>
+                    <ChevronDown className="w-3 h-3" />
                   </button>
-
                   {showExportMenu && (
-                    <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-50 py-1.5 text-xs text-slate-200 animate-fadeIn">
+                    <div className="absolute right-0 mt-1.5 w-48 bg-[#11151E] border border-white/10 rounded-xl shadow-2xl p-1.5 z-50 text-xs space-y-0.5">
                       <button
                         type="button"
                         onClick={() => {
-                          downloadPPTXPresentation(reportText, 'yonetici_sunumu.pptx');
+                          downloadMarkdownFile(reportText, `${context.filename}_rapor.md`);
                           setShowExportMenu(false);
                         }}
-                        className="w-full px-4 py-2 text-left hover:bg-slate-800 flex items-center space-x-2 transition text-amber-300 font-semibold border-b border-slate-800/80 pb-2 mb-1"
+                        className="w-full px-3 py-2 text-left rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2"
                       >
-                        <Presentation className="w-4 h-4 text-amber-400" />
-                        <span>📊 PowerPoint (.pptx) İndir</span>
+                        <FileType className="w-3.5 h-3.5 text-sky-400" />
+                        <span>Markdown (.md)</span>
                       </button>
-
                       <button
                         type="button"
                         onClick={() => {
-                          downloadMarkdownFile(reportText, 'yonetici_raporu.md');
+                          downloadHTMLFile(
+                            reportText,
+                            `${context.filename}_rapor.html`,
+                            `${context.filename} — Yönetici Raporu`,
+                            activeInfo.modelLabel
+                          );
                           setShowExportMenu(false);
                         }}
-                        className="w-full px-4 py-2 text-left hover:bg-slate-800 flex items-center space-x-2 transition text-slate-300"
+                        className="w-full px-3 py-2 text-left rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2"
                       >
-                        <FileType className="w-4 h-4 text-indigo-400" />
-                        <span>📄 Markdown (.md) İndir</span>
+                        <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>HTML Paneli (.html)</span>
                       </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          downloadHTMLFile(reportText, 'yonetici_raporu.html');
-                          setShowExportMenu(false);
-                        }}
-                        className="w-full px-4 py-2 text-left hover:bg-slate-800 flex items-center space-x-2 transition text-slate-300"
-                      >
-                        <Globe className="w-4 h-4 text-teal-400" />
-                        <span>🌐 HTML Paneli (.html) İndir</span>
-                      </button>
-
                       <button
                         type="button"
                         onClick={() => {
                           triggerPrintOrPDF();
                           setShowExportMenu(false);
                         }}
-                        className="w-full px-4 py-2 text-left hover:bg-slate-800 flex items-center space-x-2 transition text-slate-300 border-t border-slate-800/80 mt-1 pt-2"
+                        className="w-full px-3 py-2 text-left rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2"
                       >
-                        <Printer className="w-4 h-4 text-amber-400" />
-                        <span>🖨️ PDF / Yazdır (Print)</span>
+                        <Printer className="w-3.5 h-3.5 text-slate-400" />
+                        <span>PDF / Yazdır</span>
                       </button>
                     </div>
                   )}
@@ -327,153 +300,130 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsDispatcherOpen(true)}
-                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 text-purple-200 shadow-sm transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 transition"
                 >
-                  <Share2 className="w-3.5 h-3.5 text-purple-300 animate-pulse" />
-                  <span>📢 Ekibe Duyur (Dispatcher)</span>
+                  <Share2 className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Paylaş</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsReelOpen(true)}
-                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-pink-600/30 hover:bg-pink-600/50 border border-pink-500/40 text-pink-200 shadow-sm transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 transition"
                 >
-                  <Video className="w-3.5 h-3.5 text-pink-300 animate-pulse" />
-                  <span>📱 30s Data Reel Oluştur</span>
+                  <Video className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Data Reel</span>
                 </button>
               </>
             )}
 
-
-
-
             <button
-              id="regenerate-report-btn"
+              type="button"
               onClick={() => onGenerateReport(selectedFocus === 'Tümü' ? undefined : selectedFocus)}
               disabled={isLoading}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white shadow-sm transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-[#090B10] transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>{isLoading ? 'Analiz Ediliyor...' : 'Raporu Yenile'}</span>
+              <span>{isLoading ? 'Analiz Ediliyor...' : 'Yenile'}</span>
             </button>
           </div>
         </div>
 
-        {/* Focus Area Filter Chips */}
-        <div className="pt-2 border-t border-slate-800/80">
-          <span className="text-xs font-medium text-slate-400 block mb-2">
-            Analiz Odağını Özelleştirin:
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {FOCUS_AREAS.map((focus) => (
-              <button
-                key={focus.id}
-                onClick={() => handleFocusClick(focus.id)}
-                disabled={isLoading}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 border ${
-                  selectedFocus === focus.id
-                    ? 'bg-indigo-600/90 text-white border-indigo-500 shadow-sm'
-                    : 'bg-slate-800/60 text-slate-300 border-slate-700/60 hover:bg-slate-800 hover:border-slate-600'
-                }`}
-                title={focus.desc}
-              >
-                <span>{focus.label}</span>
-              </button>
-            ))}
-          </div>
+        {/* Focus chips */}
+        <div className="pt-3 border-t border-white/[0.07] flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-slate-500 mr-1">Odak:</span>
+          {FOCUS_AREAS.map((focus) => (
+            <button
+              key={focus.id}
+              type="button"
+              onClick={() => handleFocusClick(focus.id)}
+              disabled={isLoading}
+              className={`px-3 py-1 rounded-lg text-xs font-medium border transition ${
+                selectedFocus === focus.id
+                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+                  : 'bg-[#0B0E15] text-slate-400 border-white/[0.07] hover:text-slate-200'
+              }`}
+            >
+              {focus.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Report Content Loading State */}
       {isLoading && (
         <SmartAiLoader
-          title="Yönetici Raporu & AI Podcast Sentezleniyor"
-          subtitle="Gemini 3.6 Flash istatistikleri, eğilimleri ve stratejik önerileri hesaplıyor"
+          title="Yönetici Raporu Hazırlanıyor"
+          modelLabel={requestedInfo.modelLabel}
         />
       )}
 
-
-      {/* AI Audio Podcast Player Bar */}
+      {/* Podcast Player */}
       {!isLoading && reportText && (
-        <div className="bg-gradient-to-r from-purple-950/40 via-indigo-950/40 to-slate-900 border border-purple-800/40 rounded-2xl p-5 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 no-print">
-          <div className="flex items-center space-x-3.5">
-            <div className="p-3 bg-purple-500/15 border border-purple-500/30 rounded-2xl text-purple-300 shadow-inner">
-              <Radio className="w-6 h-6 animate-pulse text-amber-400" />
+        <div className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-amber-500/12 border border-amber-500/25 text-amber-400">
+              <Radio className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-sm font-bold text-slate-100">
-                  🎙️ AI Sesli Yönetici Özeti (Podcast Modu)
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-semibold border border-purple-500/30">
-                  45 Saniye • Radyo/Podcast
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-100">Sesli Yönetici Özeti</h3>
+                <span className="text-[10px] font-mono text-slate-400 bg-white/[0.04] px-2 py-0.5 rounded">
+                  45s Podcast
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                Gemini 3.6 Flash tarafından oluşturulan akıcı Türkçe sesli podcast özeti.
+              <p className="text-xs text-slate-400 mt-0.5">
+                {activeInfo.modelLabel} tarafından üretilen Türkçe özet seslendirme.
               </p>
             </div>
           </div>
 
-          {/* Controls & Waveform */}
-          <div className="flex items-center space-x-4 w-full md:w-auto justify-between md:justify-end">
-            {/* Dynamic Audio Waveform Animation */}
-            <div className="flex items-center space-x-1 h-7 px-3 bg-slate-950/80 rounded-xl border border-slate-800">
-              {[40, 75, 30, 90, 50, 85, 45, 95, 60, 35, 80, 50, 70, 40].map((h, i) => (
+          <div className="flex items-center gap-3">
+            <div className="hidden md:flex items-center gap-1 h-6 px-2.5 rounded-lg bg-[#0B0E15] border border-white/[0.06]">
+              {[35, 70, 45, 90, 55, 80, 40, 85, 50, 65].map((h, i) => (
                 <div
                   key={i}
                   className={`w-1 rounded-full transition-all duration-200 ${
-                    isPlayingAudio
-                      ? 'bg-gradient-to-t from-purple-500 via-indigo-400 to-amber-400 animate-pulse'
-                      : 'bg-slate-700'
+                    isPlayingAudio ? 'bg-amber-400' : 'bg-slate-700'
                   }`}
-                  style={{
-                    height: isPlayingAudio ? `${Math.max(25, (h * (i % 2 === 0 ? 1 : 0.7)))}%` : '20%',
-                    animationDelay: `${(i % 5) * 120}ms`,
-                    animationDuration: `${350 + (i % 3) * 150}ms`,
-                  }}
+                  style={{ height: isPlayingAudio ? `${h}%` : '22%' }}
                 />
               ))}
             </div>
 
-            {/* Play / Pause / Stop Controls */}
-            <div className="flex items-center space-x-2">
-              {!isPlayingAudio ? (
-                <button
-                  type="button"
-                  onClick={handlePlayAudio}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold text-xs shadow-lg shadow-purple-500/20 transition flex items-center space-x-1.5"
-                >
-                  <Play className="w-4 h-4 fill-current text-white" />
-                  <span>{isPausedAudio ? 'Devam Et' : '🎙️ Sesli Özeti Dinle'}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handlePauseAudio}
-                  className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-md transition flex items-center space-x-1.5"
-                >
-                  <Pause className="w-4 h-4 fill-current" />
-                  <span>Duraklat</span>
-                </button>
-              )}
+            {!isPlayingAudio ? (
+              <button
+                type="button"
+                onClick={handlePlayAudio}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#090B10] font-bold text-xs transition"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>{isPausedAudio ? 'Devam Et' : 'Dinle'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handlePauseAudio}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-xs transition"
+              >
+                <Pause className="w-3.5 h-3.5 fill-current" />
+                <span>Duraklat</span>
+              </button>
+            )}
 
-              {(isPlayingAudio || isPausedAudio) && (
-                <button
-                  type="button"
-                  onClick={handleStopAudio}
-                  className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-                  title="Sesi Durdur"
-                >
-                  <Square className="w-4 h-4 fill-current text-rose-400" />
-                </button>
-              )}
-            </div>
+            {(isPlayingAudio || isPausedAudio) && (
+              <button
+                type="button"
+                onClick={handleStopAudio}
+                className="p-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-rose-400 transition"
+                title="Durdur"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {/* Report Error Card — friendly SleekErrorCard, no raw error strings */}
       {!isLoading && reportError && (
         <SleekErrorCard
           error={reportError}
@@ -481,71 +431,78 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
         />
       )}
 
-      {/* Report Output */}
+      {/* Markdown Report Body */}
       {!isLoading && !reportError && reportText && (
-        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-md print:bg-white print:border-none print:shadow-none print:text-black">
-          <div className="prose prose-invert max-w-none prose-headings:text-slate-100 prose-headings:font-bold prose-p:text-slate-300 prose-p:leading-relaxed prose-li:text-slate-300 prose-strong:text-indigo-300 prose-code:text-emerald-300 prose-code:bg-slate-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded print:prose-neutral">
+        <div className="surface-card rounded-2xl p-6 sm:p-8 print:bg-white print:border-none">
+          <div className="prose prose-invert max-w-none prose-headings:text-white prose-headings:font-bold prose-p:text-slate-300 prose-p:leading-relaxed prose-li:text-slate-300 prose-strong:text-sky-300 prose-code:text-emerald-300 prose-code:bg-[#0B0E15] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-table:border prose-table:border-white/[0.08] prose-th:bg-[#0B0E15] prose-th:px-3 prose-th:py-2 prose-td:px-3 prose-td:py-2 print:prose-neutral">
             <ReactMarkdown>{reportText}</ReactMarkdown>
           </div>
 
-          {/* Prompt to ask questions on chat */}
-          {onAskQuestionAboutSection && (
-            <div className="mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-indigo-950/20 p-4 rounded-xl border-indigo-500/20 no-print">
-              <div className="flex items-center space-x-3 text-xs text-slate-300">
-                <Bot className="w-5 h-5 text-indigo-400 flex-shrink-0" />
-                <span>Bu rapordaki bulgular hakkında daha detaylı soru sormak ister misiniz?</span>
-              </div>
-              <button
-                onClick={() => onAskQuestionAboutSection('Bu rapordaki stratejik önerileri nasıl hayata geçirebilirim?')}
-                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold whitespace-nowrap transition"
-              >
-                Danışmana Soru Sor →
-              </button>
+          <div className="mt-8 pt-5 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
+            <div className="flex items-center gap-2 text-xs text-slate-400">
+              <MessageSquare className="w-4 h-4 text-sky-400" />
+              <span>Bulgular hakkında derinlemesine soru sormak ister misiniz?</span>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={() =>
+                onAskQuestionAboutSection('Bu rapordaki stratejik önerileri öncelik sırasına koyup somut KPI hedefleriyle açıklar mısın?')
+              }
+              className="px-3.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-semibold transition whitespace-nowrap"
+            >
+              Danışmana Sor →
+            </button>
+          </div>
         </div>
       )}
 
-
-      {/* Multi-Agent AI Data Council Panel */}
-      {!isLoading && reportText && (
-        <MultiAgentCouncilView dataContextMarkdown={reportText} />
-      )}
-
-
-      {!isLoading && !reportText && (
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-10 text-center space-y-3">
-          <FileText className="w-10 h-10 text-slate-500 mx-auto" />
-          <h3 className="text-base font-semibold text-slate-300">Rapor Henüz Oluşturulmadı</h3>
+      {!isLoading && !reportText && !reportError && (
+        <div className="surface-card rounded-2xl p-10 text-center space-y-3">
+          <FileText className="w-9 h-9 text-slate-600 mx-auto" />
+          <h3 className="text-sm font-bold text-slate-200">Rapor Henüz Oluşturulmadı</h3>
           <p className="text-xs text-slate-400">
-            Aşağıdaki butona tıklayarak Gemini AI ile veri setinizin yönetim özetini çıkarın.
+            Seçili motor ile yönetici özetini oluşturmak için butona tıklayın.
           </p>
           <button
+            type="button"
             onClick={() => onGenerateReport()}
-            className="inline-flex items-center space-x-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-[#090B10] font-bold text-xs transition"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>Yapay Zeka Analizini Başlat</span>
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Analizi Başlat</span>
           </button>
         </div>
       )}
 
-      {/* Report Dispatcher Modal */}
+      {/* Multi-Agent Council */}
+      {!isLoading && reportText && (
+        <MultiAgentCouncilView context={context} reportText={reportText} aiConfig={aiConfig} />
+      )}
+
+      {/* Dual-AI Model Arena */}
+      {!isLoading && reportText && (
+        <ModelCompareView
+          context={context}
+          aiConfig={aiConfig}
+          providerStatus={providerStatus}
+        />
+      )}
+
       <ReportDispatcherModal
         isOpen={isDispatcherOpen}
         onClose={() => setIsDispatcherOpen(false)}
         reportText={reportText || ''}
+        filename={context.filename}
+        aiConfig={aiConfig}
       />
 
-      {/* AI Data Reel Modal (9:16 Vertical Story) */}
       <DataReelModal
         isOpen={isReelOpen}
         onClose={() => setIsReelOpen(false)}
         context={context}
         reportText={reportText}
+        engineLabel={activeInfo.modelLabel}
       />
     </div>
   );
-
 };
-

@@ -1,6 +1,6 @@
 {
-  "name": "DataGravity Analyst - Yapay Zeka Veri Analisti",
-  "description": "Veri setlerini otomatik analiz eden, kritik bulgular, iş önerileri, ML modelleri çıkaran ve etkileşimli soruları yanıtlayan AI Veri Analisti.",
+  "name": "DataGravity AI v3.0 — Enterprise Veri Analizi Platformu",
+  "description": "Google Gemini 4 Carbon, Anthropic Claude 5 (Fable 5.2 / Opus 5.6) ve lokal Python ML motorunu birleştiren üç motorlu kurumsal veri analizi platformu.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -1,21 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Share2,
   Database,
   Link2,
-  Sparkles,
   RefreshCw,
-  Info,
   CheckCircle2,
   Table,
-  Cpu,
+  Plus,
 } from 'lucide-react';
-import { DatasetAnalysisContext } from '../types/data';
+import { AiRuntimeConfig, DatasetAnalysisContext } from '../types/data';
+import { aiFetch, getActiveModelId, getEngineDisplayInfo } from '../utils/apiClient';
+import { parseCSVBuffer, parseExcelBuffer, parseJSONString } from '../utils/dataAnalyzer';
 
 interface KnowledgeGraphViewProps {
   context: DatasetAnalysisContext;
-  allDatasets?: DatasetAnalysisContext[];
+  allDatasets: DatasetAnalysisContext[];
+  onAddDatasets: (datasets: DatasetAnalysisContext[]) => void;
+  aiConfig: AiRuntimeConfig;
 }
 
 interface GraphNode {
@@ -40,52 +41,47 @@ interface GraphData {
 
 export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
   context,
-  allDatasets = [context],
+  allDatasets,
+  onAddDatasets,
+  aiConfig,
 }) => {
+  const datasets = allDatasets.length > 0 ? allDatasets : [context];
   const [graphData, setGraphData] = useState<GraphData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const engineInfo = getEngineDisplayInfo(aiConfig.engineMode, getActiveModelId(aiConfig));
 
   const fetchKnowledgeGraph = async () => {
     setIsLoading(true);
     try {
       const payload = {
-        datasets: allDatasets.map((d) => ({
+        datasets: datasets.map((d) => ({
           filename: d.filename,
           columns: d.columns.map((c) => c.name),
-          sampleRows: ((d as any).rawRows || []).slice(0, 3),
+          sampleRows: (d.allData || []).slice(0, 5),
         })),
       };
 
-
-      const response = await fetch('/api/link-datasets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'İlişki ağı türetilemedi.');
-
+      const data = await aiFetch<GraphData>('/api/link-datasets', payload, aiConfig);
       setGraphData(data);
       if (data.nodes && data.nodes.length > 0) {
         setSelectedNode(data.nodes[0]);
       }
-    } catch (err: any) {
-      console.error('Knowledge graph error:', err);
-      // Fallback local graph calculation if API fails
-      const fallbackNodes: GraphNode[] = allDatasets.map((d, idx) => ({
-        id: `node-${idx}`,
+    } catch {
+      const fallbackNodes: GraphNode[] = datasets.map((d, idx) => ({
+        id: `t${idx + 1}`,
         label: d.filename,
         type: 'dataset',
         columns: d.columns.map((c) => c.name),
       }));
-
       setGraphData({
         nodes: fallbackNodes,
         edges: [],
-        summary: 'Veri setleri semantik analiz edilerek düğüm haritası oluşturuldu.',
+        summary: 'Yerel düğüm haritası oluşturuldu.',
       });
+      setSelectedNode(fallbackNodes[0] || null);
     } finally {
       setIsLoading(false);
     }
@@ -93,172 +89,210 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
 
   useEffect(() => {
     fetchKnowledgeGraph();
-  }, [context, allDatasets.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [datasets.length, context.filename]);
+
+  const handleAddFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const added: DatasetAnalysisContext[] = [];
+    for (const f of Array.from(e.target.files)) {
+      try {
+        const lower = f.name.toLowerCase();
+        if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
+          added.push(parseCSVBuffer(await f.arrayBuffer(), f.name));
+        } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+          added.push(parseExcelBuffer(await f.arrayBuffer(), f.name));
+        } else if (lower.endsWith('.json')) {
+          added.push(parseJSONString(await f.text(), f.name));
+        }
+      } catch {
+        // skip unreadable file
+      }
+    }
+    if (added.length > 0) {
+      onAddDatasets(added);
+    }
+    e.target.value = '';
+  };
+
+  // Compute node positions evenly on a clean circle/row for SVG edges
+  const nodes = graphData?.nodes || [];
+  const edges = graphData?.edges || [];
+  const getNodeCoords = (idx: number, total: number) => {
+    if (total === 1) return { x: 50, y: 50 };
+    if (total === 2) return idx === 0 ? { x: 26, y: 50 } : { x: 74, y: 50 };
+    const angle = (idx / total) * Math.PI * 2 - Math.PI / 2;
+    return {
+      x: 50 + Math.cos(angle) * 32,
+      y: 50 + Math.sin(angle) * 30,
+    };
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-[#0B0F19]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 glow-indigo">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
-            <Share2 className="w-6 h-6 animate-pulse" />
+    <div className="surface-card rounded-2xl p-6 space-y-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-xl bg-sky-500/12 border border-sky-500/25 text-sky-400">
+            <Share2 className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center space-x-2">
-              <h2 className="text-lg font-extrabold text-white">
-                🧠 Veri Bilgi Ağı (Knowledge Graph)
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-mono font-bold">
-                Gemini Semantic Matcher
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-bold text-slate-100">Veri Bilgi Ağı (Knowledge Graph)</h3>
+              <span className={`px-2 py-0.5 rounded-md border text-[10px] font-mono ${engineInfo.badgeClass}`}>
+                {engineInfo.shortName}
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Farklı veriler arasındaki semantik Primary/Foreign Key bağıntılarını ve ilişki şemasını keşfedin.
+              Çoklu veri setleri arasındaki ortak anahtar (Primary/Foreign Key) ve semantik ilişkileri keşfedin.
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={fetchKnowledgeGraph}
-          disabled={isLoading}
-          className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 transition shadow-md"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>Ağı Yeniden Tara</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept=".csv,.xlsx,.xls,.json"
+            onChange={handleAddFiles}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Veri Seti Ekle</span>
+          </button>
+          <button
+            type="button"
+            onClick={fetchKnowledgeGraph}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] text-slate-200 transition disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Tara</span>
+          </button>
+        </div>
       </div>
 
-      {/* Summary Alert */}
       {graphData?.summary && (
-        <div className="p-4 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-xs text-indigo-200 flex items-start space-x-3">
-          <Sparkles className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
-          <div>
-            <span className="font-bold text-indigo-300 block mb-0.5">Semantik Bağlantı Özeti</span>
-            <p className="leading-relaxed text-slate-300">{graphData.summary}</p>
-          </div>
+        <div className="px-4 py-3 rounded-xl bg-[#0B0E15] border border-white/[0.07] text-xs text-slate-300">
+          {graphData.summary}
         </div>
       )}
 
-      {/* Main Interactive Graph Arena */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Interactive Visual Graph Canvas (2 Columns) */}
-        <div className="lg:col-span-2 bg-[#07090E] border border-white/10 rounded-2xl p-6 min-h-[420px] relative overflow-hidden flex flex-col justify-between shadow-2xl">
-          <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#6366f1_1px,transparent_1px)] [background-size:16px_16px]" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Visual Graph Canvas */}
+        <div className="lg:col-span-2 bg-[#0B0E15] border border-white/[0.08] rounded-xl relative h-[360px] overflow-hidden">
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {edges.map((edge, idx) => {
+              const sIdx = nodes.findIndex((n) => n.id === edge.source);
+              const tIdx = nodes.findIndex((n) => n.id === edge.target);
+              if (sIdx === -1 || tIdx === -1) return null;
+              const p1 = getNodeCoords(sIdx, nodes.length);
+              const p2 = getNodeCoords(tIdx, nodes.length);
+              return (
+                <line
+                  key={idx}
+                  x1={p1.x}
+                  y1={p1.y}
+                  x2={p2.x}
+                  y2={p2.y}
+                  stroke="#0ea5e9"
+                  strokeWidth="0.6"
+                  strokeDasharray="1.5 1.2"
+                  opacity="0.8"
+                />
+              );
+            })}
+          </svg>
 
-          <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 mb-4">
-            <span className="font-semibold flex items-center gap-1.5">
-              <Cpu className="w-4 h-4 text-indigo-400" /> Düğümler & Anlamsal Çizgiler
-            </span>
-            <span className="font-mono">{graphData?.nodes.length || 0} Tablo Düğümü</span>
-          </div>
-
-          {/* Interactive Nodes Display */}
-          <div className="relative z-10 flex-1 flex flex-wrap items-center justify-center gap-8 py-8">
-            {graphData?.nodes.map((node, idx) => (
-              <motion.div
+          {nodes.map((node, idx) => {
+            const pos = getNodeCoords(idx, nodes.length);
+            const isSelected = selectedNode?.id === node.id;
+            return (
+              <button
                 key={node.id}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.3, delay: idx * 0.1 }}
+                type="button"
                 onClick={() => setSelectedNode(node)}
-                className={`p-5 rounded-2xl border backdrop-blur-xl cursor-pointer transition-all duration-300 max-w-xs w-full ${
-                  selectedNode?.id === node.id
-                    ? 'bg-indigo-600/20 border-indigo-500 shadow-2xl glow-indigo scale-105'
-                    : 'bg-white/[0.04] border-white/10 hover:border-white/30'
+                style={{
+                  left: `${pos.x}%`,
+                  top: `${pos.y}%`,
+                  transform: 'translate(-50%, -50%)',
+                }}
+                className={`absolute w-48 p-3.5 rounded-xl border text-left transition ${
+                  isSelected
+                    ? 'bg-[#131d2d] border-sky-400 shadow-lg'
+                    : 'bg-[#11151E] border-white/[0.12] hover:border-white/30'
                 }`}
               >
-                <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-300">
-                    <Database className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-white tracking-tight truncate max-w-[180px]">
-                      {node.label}
-                    </h4>
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      {node.columns.length} Sütun / Tablo
-                    </span>
-                  </div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Database className="w-4 h-4 text-sky-400 flex-shrink-0" />
+                  <span className="text-xs font-bold text-white truncate">{node.label}</span>
                 </div>
-
-                {/* Sample Columns List preview */}
                 <div className="flex flex-wrap gap-1">
-                  {node.columns.slice(0, 4).map((col, cIdx) => (
+                  {node.columns.slice(0, 3).map((col) => (
                     <span
-                      key={cIdx}
-                      className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300 text-[10px] font-mono"
+                      key={col}
+                      className="px-1.5 py-0.5 rounded bg-white/[0.05] text-[10px] font-mono text-slate-300 truncate max-w-[85px]"
                     >
                       {col}
                     </span>
                   ))}
-                  {node.columns.length > 4 && (
-                    <span className="text-[10px] text-slate-500">+{node.columns.length - 4}</span>
+                  {node.columns.length > 3 && (
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      +{node.columns.length - 3}
+                    </span>
                   )}
                 </div>
-              </motion.div>
-            ))}
-          </div>
+              </button>
+            );
+          })}
 
-          {/* Edges List Badge Footer */}
-          {graphData?.edges && graphData.edges.length > 0 && (
-            <div className="relative z-10 pt-4 border-t border-white/10 space-y-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                Tespit Edilen Semantik Bağlantılar (Edges)
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {graphData.edges.map((edge, eIdx) => (
-                  <span
-                    key={eIdx}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-500/10 border border-teal-500/30 text-teal-300 text-xs font-mono font-medium shadow-sm"
-                  >
-                    <Link2 className="w-3.5 h-3.5 text-teal-400" />
-                    <span>{edge.relation}</span>
-                    <span className="text-slate-500">•</span>
-                    <span className="text-[11px] text-slate-400">{edge.description}</span>
-                  </span>
-                ))}
-              </div>
+          {edges.length > 0 && (
+            <div className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5">
+              {edges.map((edge, idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/12 border border-emerald-500/25 text-emerald-300 text-[10px] font-mono"
+                >
+                  <Link2 className="w-3 h-3" />
+                  <span>{edge.relation}</span>
+                </span>
+              ))}
             </div>
           )}
         </div>
 
-        {/* Selected Node Column Details Card (1 Column) */}
-        <div className="bg-[#0B0F19]/80 backdrop-blur-2xl border border-white/10 rounded-2xl p-6 shadow-2xl space-y-4">
-          <div className="flex items-center space-x-2 text-slate-200 border-b border-white/10 pb-3">
-            <Table className="w-5 h-5 text-indigo-400" />
-            <h3 className="text-sm font-bold">Düğüm & Sütun Detayları</h3>
+        {/* Selected Node Details */}
+        <div className="bg-[#0B0E15] border border-white/[0.08] rounded-xl p-4 space-y-3 h-[360px] flex flex-col">
+          <div className="flex items-center gap-2 pb-2.5 border-b border-white/[0.07]">
+            <Table className="w-4 h-4 text-sky-400" />
+            <h4 className="text-xs font-bold text-slate-200">Seçili Tablo Şeması</h4>
           </div>
 
           {selectedNode ? (
-            <div className="space-y-4">
-              <div>
-                <span className="text-xs text-slate-400 block font-medium">Seçili Veri Kümesi:</span>
-                <span className="text-base font-extrabold text-white font-mono block">
-                  {selectedNode.label}
-                </span>
+            <div className="flex-1 flex flex-col min-h-0 space-y-2.5">
+              <div className="text-xs font-mono font-bold text-white truncate">
+                {selectedNode.label}
               </div>
-
-              <div className="space-y-1.5">
-                <span className="text-xs text-slate-400 block font-semibold">
-                  Tüm Sütun Listesi ({selectedNode.columns.length}):
-                </span>
-                <div className="max-h-64 overflow-y-auto space-y-1 pr-1">
-                  {selectedNode.columns.map((col, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between text-xs"
-                    >
-                      <span className="font-mono text-indigo-300 font-medium">{col}</span>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    </div>
-                  ))}
-                </div>
+              <div className="flex-1 overflow-y-auto space-y-1 pr-1">
+                {selectedNode.columns.map((col) => (
+                  <div
+                    key={col}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#11151E] border border-white/[0.06] flex items-center justify-between text-[11px] font-mono"
+                  >
+                    <span className="text-slate-200 truncate">{col}</span>
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+                  </div>
+                ))}
               </div>
             </div>
           ) : (
-            <div className="p-8 text-center text-xs text-slate-500">
-              Detayları görmek için soldaki bir düğüme tıklayın.
+            <div className="flex-1 flex items-center justify-center text-xs text-slate-500">
+              İncelemek için bir düğüm seçin
             </div>
           )}
         </div>

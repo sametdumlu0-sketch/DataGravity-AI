@@ -83,7 +83,8 @@ function parseReportSections(reportText: string): ParsedReportSections {
 export async function downloadPPTXPresentation(
   reportText: string,
   filename: string = 'yonetici_sunumu.pptx',
-  datasetName: string = 'Veri Seti'
+  datasetName: string = 'Veri Seti',
+  engineLabel: string = 'DataGravity AI v3.0 (Gemini 4 / Claude 5 / Python ML)'
 ): Promise<void> {
   const parsed = parseReportSections(reportText);
   const pptx = new pptxgen();
@@ -91,33 +92,31 @@ export async function downloadPPTXPresentation(
   pptx.layout = 'LAYOUT_16x9';
   pptx.title = 'DataGravity AI - Yönetici Raporu Sunumu';
 
-  // Theme Palette (Dark Corporate Navy)
-  const COLOR_BG = '0F172A'; // Dark Slate Navy
-  const COLOR_COVER_BG = '0B132B'; // Deep Dark Navy
-  const COLOR_CARD = '1E293B'; // Card background
-  const COLOR_ACCENT = '6366F1'; // Indigo Accent
-  const COLOR_TEAL = '14B8A6'; // Teal Accent
-  const COLOR_GOLD = 'F59E0B'; // Gold Accent
+  // Theme Palette (Obsidian & Sky Corporate)
+  const COLOR_BG = '090B10';
+  const COLOR_COVER_BG = '0B0F17';
+  const COLOR_CARD = '11151E';
+  const COLOR_ACCENT = '0EA5E9';
+  const COLOR_TEAL = '10B981';
+  const COLOR_GOLD = 'F59E0B';
   const COLOR_TEXT_WHITE = 'FFFFFF';
   const COLOR_TEXT_MUTED = '94A3B8';
   const COLOR_TEXT_BODY = 'E2E8F0';
 
   // -------------------------------------------------------------
-  // SLIDE 1: Cover Slide (Koyu Lacivert Kurumsal Tema)
+  // SLIDE 1: Cover Slide
   // -------------------------------------------------------------
   const slide1 = pptx.addSlide();
   slide1.background = { color: COLOR_COVER_BG };
 
-  // Decorative Accent Bar
   slide1.addShape(pptx.ShapeType.rect, {
     x: 0,
     y: 0,
-    w: 0.3,
+    w: 0.28,
     h: 7.5,
     fill: { color: COLOR_ACCENT },
   });
 
-  // Main Header Box
   slide1.addText('YÖNETİCİ ANALİZ VE STRATEJİ RAPORU', {
     x: 0.8,
     y: 1.5,
@@ -129,26 +128,24 @@ export async function downloadPPTXPresentation(
     fontFace: 'Arial',
   });
 
-  // Subtitle / Dataset Name
-  slide1.addText(`📊 Veri Kümesi: ${datasetName}`, {
+  slide1.addText(`Veri Kümesi: ${datasetName}`, {
     x: 0.8,
     y: 2.8,
     w: 11.5,
     h: 0.6,
     fontSize: 20,
-    color: COLOR_TEAL,
+    color: COLOR_ACCENT,
     bold: true,
     fontFace: 'Arial',
   });
 
-  // Metadata Card Box
   slide1.addShape(pptx.ShapeType.rect, {
     x: 0.8,
     y: 4.2,
     w: 11.0,
     h: 1.8,
     fill: { color: COLOR_CARD },
-    line: { color: '334155', width: 1 },
+    line: { color: '1E293B', width: 1 },
   });
 
   slide1.addText(
@@ -156,9 +153,9 @@ export async function downloadPPTXPresentation(
       { text: 'Tarih: ', options: { bold: true, color: COLOR_TEXT_MUTED } },
       { text: `${new Date().toLocaleDateString('tr-TR')}\n`, options: { color: COLOR_TEXT_WHITE } },
       { text: 'Analiz Motoru: ', options: { bold: true, color: COLOR_TEXT_MUTED } },
-      { text: 'Gemini 3.6 Flash & DataGravity AI Engine\n', options: { color: COLOR_TEXT_WHITE } },
+      { text: `${engineLabel}\n`, options: { color: COLOR_TEXT_WHITE } },
       { text: 'Hazırlayan: ', options: { bold: true, color: COLOR_TEXT_MUTED } },
-      { text: 'Otomatik Yönetici Sunum Üreticisi', options: { color: COLOR_TEXT_WHITE } },
+      { text: 'DataGravity AI v3.0 Otomatik Sunum Üreticisi', options: { color: COLOR_TEXT_WHITE } },
     ],
     {
       x: 1.1,

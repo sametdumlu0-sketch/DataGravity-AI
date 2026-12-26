@@ -1,84 +1,64 @@
 import React, { useState } from 'react';
-import { Key, ExternalLink, Check, Copy, Info } from 'lucide-react';
+import { KeyRound, Terminal, X } from 'lucide-react';
+import { EngineMode } from '../types/data';
 
 interface ApiKeyWarningBannerProps {
   hasKey: boolean;
-  onRefreshKeyStatus?: () => void;
+  engineMode: EngineMode;
+  onOpenSettings: () => void;
+  onSwitchToPython: () => void;
 }
 
 export const ApiKeyWarningBanner: React.FC<ApiKeyWarningBannerProps> = ({
   hasKey,
-  onRefreshKeyStatus,
+  engineMode,
+  onOpenSettings,
+  onSwitchToPython,
 }) => {
-  const [copiedEnv, setCopiedEnv] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
-  if (hasKey) return null;
-
-  const envSample = `GEMINI_API_KEY=AIzaSyYourActualKeyHere`;
-
-  const handleCopyEnv = () => {
-    navigator.clipboard.writeText(envSample);
-    setCopiedEnv(true);
-    setTimeout(() => setCopiedEnv(false), 2000);
-  };
+  if (hasKey || engineMode === 'python' || dismissed) return null;
 
   return (
-    <div className="mb-6 p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-slate-900 to-amber-500/10 border-2 border-amber-500/40 shadow-xl space-y-3 animate-fadeIn">
-      <div className="flex items-start space-x-3">
-        <div className="p-2.5 bg-amber-500/20 border border-amber-500/30 rounded-xl text-amber-400 flex-shrink-0">
-          <Key className="w-6 h-6 animate-pulse" />
+    <div className="mb-5 p-4 rounded-xl bg-[#16140f] border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
+      <div className="flex items-start gap-3">
+        <div className="p-2 rounded-lg bg-amber-500/12 border border-amber-500/25 text-amber-400 flex-shrink-0">
+          <KeyRound className="w-4 h-4" />
         </div>
-        <div className="flex-1 space-y-1">
-          <h3 className="text-sm font-bold text-amber-200 flex items-center gap-2">
-            <span>🔑 GEMINI_API_KEY Yapılandırması Eksik veya Bulunamadı</span>
-          </h3>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Yapay zeka analiz raporları, grafik önerileri ve soru-cevap asistanını kullanabilmek için projenizde geçerli bir Google Gemini API anahtarı tanımlamalısınız.
+        <div className="text-xs">
+          <p className="font-semibold text-amber-200">
+            Bulut AI API anahtarı yapılandırılmadı
+          </p>
+          <p className="text-slate-400 mt-0.5">
+            Gemini 4 veya Claude 5 anahtarınızı girerek bulut analizini kullanabilir ya da kotasız Python ML motoruna geçebilirsiniz.
           </p>
         </div>
       </div>
 
-      <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xs">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-            <Info className="w-3.5 h-3.5 text-indigo-400" />
-            Proje kökündeki <code className="text-amber-300 font-mono">.env</code> veya <code className="text-amber-300 font-mono">.streamlit/secrets.toml</code> dosyasına ekleyin:
-          </span>
-          <button
-            type="button"
-            onClick={handleCopyEnv}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition"
-          >
-            {copiedEnv ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copiedEnv ? 'Kopyalandı' : 'Kopyala'}</span>
-          </button>
-        </div>
-
-        <pre className="bg-slate-900 border border-slate-800/80 rounded-lg p-2.5 text-emerald-300 font-mono text-[11px] overflow-x-auto">
-          {envSample}
-        </pre>
-      </div>
-
-      <div className="flex items-center justify-between pt-1 text-xs">
-        <a
-          href="https://aistudio.google.com/app/apikey"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-medium transition"
+      <div className="flex items-center gap-2 flex-shrink-0">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#090B10] font-bold text-xs transition whitespace-nowrap"
         >
-          <span>Google AI Studio'dan Ücretsiz API Anahtarı Al →</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </a>
-
-        {onRefreshKeyStatus && (
-          <button
-            type="button"
-            onClick={onRefreshKeyStatus}
-            className="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-semibold transition"
-          >
-            Durumu Yeniden Kontrol Et
-          </button>
-        )}
+          API Anahtarı Gir
+        </button>
+        <button
+          type="button"
+          onClick={onSwitchToPython}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold text-xs transition whitespace-nowrap"
+        >
+          <Terminal className="w-3 h-3" />
+          <span>Python ML</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-300"
+          aria-label="Kapat"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
       </div>
     </div>
   );

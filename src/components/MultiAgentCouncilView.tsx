@@ -2,15 +2,14 @@ import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import {
   Users,
-  Sparkles,
   RefreshCw,
-  FlaskConical,
-  TrendingUp,
-  ShieldCheck,
   Award,
   AlertTriangle,
   CheckCircle2,
+  Play,
 } from 'lucide-react';
+import { AiRuntimeConfig, DatasetAnalysisContext } from '../types/data';
+import { aiFetch, getActiveModelId, getEngineDisplayInfo } from '../utils/apiClient';
 
 interface AgentAnalysis {
   id: 'data_scientist' | 'business_strategist' | 'data_auditor';
@@ -21,49 +20,53 @@ interface AgentAnalysis {
   analysis: string;
   keyFocus: string;
   qualityScore?: number;
+  modelUsed?: string;
 }
 
 interface MultiAgentCouncilViewProps {
-  dataContextMarkdown: string;
+  context: DatasetAnalysisContext;
+  reportText: string;
+  aiConfig: AiRuntimeConfig;
 }
 
 export const MultiAgentCouncilView: React.FC<MultiAgentCouncilViewProps> = ({
-  dataContextMarkdown,
+  context,
+  reportText,
+  aiConfig,
 }) => {
   const [agents, setAgents] = useState<AgentAnalysis[]>([]);
   const [activeAgentId, setActiveAgentId] = useState<string>('data_scientist');
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [councilSummary, setCouncilSummary] = useState<string | null>(null);
+  const [crossProviderActive, setCrossProviderActive] = useState(false);
 
-  const fetchCouncilAnalysis = async () => {
-    if (!dataContextMarkdown) return;
+  const engineInfo = getEngineDisplayInfo(aiConfig.engineMode, getActiveModelId(aiConfig));
 
+  const fetchCouncil = async () => {
     setIsLoading(true);
     setError(null);
-
     try {
-      const response = await fetch('/api/multi-agent-analysis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dataContext: dataContextMarkdown }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Multi-Agent analizi gerçekleştirilemedi.');
-      }
-
+      const data = await aiFetch(
+        '/api/multi-agent-analysis',
+        {
+          dataContext: context.contextMarkdown || reportText,
+          allData: context.allData,
+          filename: context.filename,
+          crossProvider: true,
+        },
+        aiConfig
+      );
       if (Array.isArray(data.agents) && data.agents.length > 0) {
         setAgents(data.agents);
         setActiveAgentId(data.agents[0].id);
         setCouncilSummary(data.councilSummary || null);
+        setCrossProviderActive(Boolean(data.crossProviderActive));
       } else {
-        throw new Error('Ajan yanıtları geçerli dizide alınamadı.');
+        throw new Error('Konsey yanıtı geçerli biçimde alınamadı.');
       }
     } catch (err: any) {
-      console.error('Multi-Agent Analysis error:', err);
-      setError(err.message || 'Yapay Zeka Konseyi analizi sırasında bir hata oluştu.');
+      setError(err.message || 'Multi-Agent Konseyi çalıştırılamadı.');
     } finally {
       setIsLoading(false);
     }
@@ -72,174 +75,121 @@ export const MultiAgentCouncilView: React.FC<MultiAgentCouncilViewProps> = ({
   const activeAgent = agents.find((a) => a.id === activeAgentId) || agents[0];
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
-      {/* Top Banner & Trigger Button */}
-      <div className="bg-gradient-to-r from-slate-950 via-indigo-950/40 to-slate-950 border border-indigo-800/40 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-start space-x-4">
-          <div className="p-3 bg-indigo-500/15 border border-indigo-500/30 rounded-2xl text-indigo-400 shadow-inner">
-            <Users className="w-7 h-7 animate-pulse text-indigo-300" />
+    <div className="surface-card rounded-2xl p-6 space-y-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-xl bg-sky-500/12 border border-sky-500/25 text-sky-400">
+            <Users className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center space-x-2">
-              <h3 className="text-base font-extrabold text-slate-100">
-                🤖 Multi-Agent AI Veri Konseyi (3x Uzman Ajan)
-              </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold border border-indigo-500/30 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-300" /> Gemini 3.6 Flash
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-bold text-slate-100">Multi-Agent Veri Konseyi</h3>
+              <span className={`px-2 py-0.5 rounded-md border text-[10px] font-mono ${engineInfo.badgeClass}`}>
+                {crossProviderActive ? 'Çapraz Sağlayıcı (Gemini 4 + Claude 5)' : engineInfo.shortName}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-1 max-w-xl leading-relaxed">
-              Verinizi 3 farklı uzman yapay zeka ajanı (Veri Bilimci, İş Stratejisti, Veri Denetçisi) bağımsız perspektiflerden analiz eder ve ortak değerlendirme sunar.
+            <p className="text-xs text-slate-400 mt-0.5">
+              Veri Bilimci, İş Stratejisti ve Kalite Denetçisi verinizi 3 bağımsız perspektiften değerlendirir.
             </p>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={fetchCouncilAnalysis}
+          onClick={fetchCouncil}
           disabled={isLoading}
-          className="w-full md:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-bold text-xs shadow-lg shadow-indigo-500/20 transition flex items-center justify-center space-x-2 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-white font-semibold text-xs transition disabled:opacity-50 whitespace-nowrap"
         >
-          {isLoading ? (
-            <>
-              <RefreshCw className="w-4 h-4 animate-spin text-white" />
-              <span>3 Ajan Analiz Ediyor...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4 text-amber-300" />
-              <span>{agents.length > 0 ? 'Konsey Değerlendirmesini Yenile' : '✨ AI Uzman Konseyini Topla'}</span>
-            </>
-          )}
+          {isLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+          <span>{isLoading ? 'Değerlendiriliyor...' : agents.length > 0 ? 'Konseyi Yenile' : 'Konseyi Topla'}</span>
         </button>
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center space-x-2">
-          <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Loading Placeholder */}
-      {isLoading && (
-        <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-10 text-center space-y-4">
-          <div className="flex items-center justify-center space-x-4">
-            <div className="p-3 bg-indigo-500/20 rounded-full animate-bounce">🧪</div>
-            <div className="p-3 bg-teal-500/20 rounded-full animate-bounce delay-100">📈</div>
-            <div className="p-3 bg-amber-500/20 rounded-full animate-bounce delay-200">🛡️</div>
-          </div>
-          <div className="space-y-1">
-            <h4 className="text-sm font-semibold text-slate-200">
-              Uzman Ajanlar Veri Setinizi İnceliyor...
-            </h4>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Veri Bilimci istatistikleri, İş Stratejisti karlılığı, Veri Denetçisi güvenlik skorunu paralel değerlendiriyor.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Agents Tabs & Content */}
       {!isLoading && agents.length > 0 && (
-        <div className="space-y-5">
-          {/* Agent Selection Tabs */}
+        <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {agents.map((agent) => {
               const isActive = agent.id === activeAgentId;
-              let IconComp = FlaskConical;
-              if (agent.id === 'business_strategist') IconComp = TrendingUp;
-              if (agent.id === 'data_auditor') IconComp = ShieldCheck;
-
               return (
                 <button
                   key={agent.id}
                   type="button"
                   onClick={() => setActiveAgentId(agent.id)}
-                  className={`p-4 rounded-xl text-left border transition flex items-start space-x-3 ${
+                  className={`p-3.5 rounded-xl text-left border transition flex items-start gap-3 ${
                     isActive
-                      ? 'bg-slate-950 border-indigo-500 shadow-lg shadow-indigo-500/10 ring-1 ring-indigo-500/50'
-                      : 'bg-slate-950/50 border-slate-800/80 hover:bg-slate-950 hover:border-slate-700'
+                      ? 'bg-[#0B0E15] border-sky-500/60'
+                      : 'bg-[#0B0E15]/60 border-white/[0.07] hover:border-white/20'
                   }`}
                 >
-                  <div
-                    className="p-2.5 rounded-xl text-xl flex-shrink-0 shadow-inner"
-                    style={{ backgroundColor: `${agent.color}20`, color: agent.color }}
+                  <span
+                    className="w-9 h-9 rounded-lg flex items-center justify-center text-lg flex-shrink-0"
+                    style={{ backgroundColor: `${agent.color}1F` }}
                   >
                     {agent.avatar}
-                  </div>
-
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-slate-100 truncate">{agent.name}</h4>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-slate-100 truncate">{agent.name}</span>
                       {agent.qualityScore !== undefined && (
-                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[10px] font-bold font-mono">
-                          % {agent.qualityScore}
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-mono font-bold tabular-nums">
+                          %{agent.qualityScore}
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-indigo-300 font-medium block truncate mt-0.5">
-                      {agent.role}
-                    </span>
-                    <p className="text-[10px] text-slate-400 truncate mt-1">{agent.keyFocus}</p>
+                    <span className="text-[11px] text-slate-400 block truncate">{agent.role}</span>
+                    {agent.modelUsed && (
+                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-white/[0.05] text-[10px] font-mono text-slate-400 truncate max-w-full">
+                        {agent.modelUsed}
+                      </span>
+                    )}
                   </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Active Agent Report View */}
           {activeAgent && (
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 shadow-inner space-y-4">
-              {/* Agent Title & Role Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-                <div className="flex items-center space-x-3">
-                  <span className="text-2xl p-2 rounded-xl bg-slate-900 border border-slate-800">
-                    {activeAgent.avatar}
-                  </span>
+            <div className="p-5 rounded-xl bg-[#0B0E15] border border-white/[0.08] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.07]">
+                <div className="flex items-center gap-3">
+                  <span className="text-xl">{activeAgent.avatar}</span>
                   <div>
-                    <h4 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                    <div className="text-sm font-bold text-white flex items-center gap-2">
                       {activeAgent.name}
-                      <span
-                        className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border"
-                        style={{
-                          backgroundColor: `${activeAgent.color}20`,
-                          color: activeAgent.color,
-                          borderColor: `${activeAgent.color}40`,
-                        }}
-                      >
-                        {activeAgent.role}
-                      </span>
-                    </h4>
-                    <p className="text-xs text-slate-400 mt-0.5">Odak: {activeAgent.keyFocus}</p>
+                      {activeAgent.modelUsed && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-slate-300">
+                          {activeAgent.modelUsed}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-400">{activeAgent.keyFocus}</div>
                   </div>
                 </div>
-
                 {activeAgent.qualityScore !== undefined && (
-                  <div className="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center space-x-2 text-amber-300">
-                    <Award className="w-5 h-5 text-amber-400" />
-                    <div>
-                      <span className="text-[10px] text-slate-400 block font-semibold">Veri Güvenilirlik Skoru</span>
-                      <span className="text-sm font-extrabold font-mono">% {activeAgent.qualityScore} / 100</span>
-                    </div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/12 border border-amber-500/25 text-amber-300 text-xs font-mono font-bold tabular-nums">
+                    <Award className="w-4 h-4" />
+                    <span>{activeAgent.qualityScore}/100</span>
                   </div>
                 )}
               </div>
 
-              {/* Agent Analysis Report Markdown */}
-              <div className="prose prose-invert max-w-none text-xs text-slate-300 prose-headings:text-slate-100 prose-headings:font-bold prose-strong:text-indigo-300 prose-code:text-emerald-300 prose-code:bg-slate-900 prose-code:px-1 prose-code:py-0.5 prose-code:rounded">
+              <div className="prose prose-invert max-w-none text-xs text-slate-300 prose-headings:text-slate-100 prose-strong:text-sky-300 prose-code:text-emerald-300">
                 <ReactMarkdown>{activeAgent.analysis}</ReactMarkdown>
               </div>
             </div>
           )}
 
-          {/* Council Summary Banner */}
           {councilSummary && (
-            <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-800/40 text-xs text-indigo-200 flex items-center space-x-3 shadow-md">
-              <CheckCircle2 className="w-5 h-5 text-indigo-400 flex-shrink-0" />
-              <span>
-                <strong>Konsey Ortak Bildirisi:</strong> {councilSummary}
-              </span>
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+              <span>{councilSummary}</span>
             </div>
           )}
         </div>

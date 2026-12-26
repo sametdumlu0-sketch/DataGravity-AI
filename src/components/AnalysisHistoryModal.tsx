@@ -1,15 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import {
-  X,
-  History,
-  FileSpreadsheet,
-  Calendar,
-  ChevronRight,
-  Sparkles,
-  FileText,
-  Clock,
-} from 'lucide-react';
+import { X, History, FileSpreadsheet, ChevronRight, FileText, Clock } from 'lucide-react';
 
 interface HistoryItem {
   id: string;
@@ -17,6 +7,7 @@ interface HistoryItem {
   rowCount: number;
   columnCount: number;
   report: string;
+  usedModel?: string;
   createdAt: string;
 }
 
@@ -36,72 +27,65 @@ export const AnalysisHistoryModal: React.FC<AnalysisHistoryModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-fadeIn">
-      <div className="bg-[#0B0F19] border border-white/15 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5 relative overflow-hidden text-slate-100 glow-indigo">
-        {/* Close Button */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-[#11151E] border border-white/10 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 relative">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 transition"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white"
         >
           <X className="w-4 h-4" />
         </button>
 
-        {/* Modal Header */}
-        <div className="flex items-center space-x-3">
-          <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
-            <History className="w-5 h-5" />
+        <div className="flex items-center gap-3 pb-3 border-b border-white/[0.08]">
+          <div className="p-2 rounded-lg bg-sky-500/12 border border-sky-500/25 text-sky-400">
+            <History className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-lg font-extrabold text-white">📜 Geçmiş Analiz Kayıtları</h3>
+            <h3 className="text-base font-bold text-white">Analiz Geçmişi</h3>
             <p className="text-xs text-slate-400">
-              Daha önce Gemini 3.6 Flash ile analiz ettiğiniz veri kümeleri ve raporlarınız.
+              Gemini 4, Claude 5 ve Python ML ile oluşturduğunuz kayıtlı raporlar.
             </p>
           </div>
         </div>
 
-        {/* History Items List */}
         <div className="max-h-96 overflow-y-auto space-y-2 pr-1">
           {historyList.length === 0 ? (
             <div className="p-10 text-center space-y-2 text-slate-500 text-xs">
-              <FileText className="w-8 h-8 mx-auto text-slate-600" />
-              <p>Henüz kaydedilmiş geçmiş bir analiziniz bulunmuyor.</p>
+              <FileText className="w-7 h-7 mx-auto text-slate-600" />
+              <p>Henüz kaydedilmiş bir analiziniz bulunmuyor.</p>
             </div>
           ) : (
             historyList.map((item) => (
-              <div
+              <button
                 key={item.id}
+                type="button"
                 onClick={() => {
                   onSelectHistoryItem(item);
                   onClose();
                 }}
-                className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-indigo-500/40 hover:bg-white/[0.06] transition cursor-pointer flex items-center justify-between group"
+                className="w-full p-3.5 rounded-xl bg-[#0B0E15] border border-white/[0.07] hover:border-sky-500/40 transition flex items-center justify-between text-left group"
               >
-                <div className="flex items-center space-x-3">
-                  <div className="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 rounded-lg bg-white/[0.04] text-sky-400 flex-shrink-0">
                     <FileSpreadsheet className="w-4 h-4" />
                   </div>
-                  <div>
-                    <span className="text-xs font-bold text-slate-100 group-hover:text-white block">
+                  <div className="min-w-0">
+                    <span className="text-xs font-bold text-slate-100 block truncate">
                       {item.filename}
                     </span>
-                    <div className="flex items-center space-x-2 text-[10px] text-slate-400 mt-0.5 font-mono">
-                      <span>{item.rowCount} Satır x {item.columnCount} Sütun</span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-slate-500" />
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-400 mt-0.5 font-mono">
+                      <span>{item.rowCount}×{item.columnCount}</span>
+                      {item.usedModel && <span className="text-sky-400">{item.usedModel}</span>}
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
                         {new Date(item.createdAt).toLocaleDateString('tr-TR')}
                       </span>
                     </div>
                   </div>
                 </div>
-
-                <div className="flex items-center space-x-2">
-                  <span className="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-semibold hidden sm:inline">
-                    Raporu Yükle
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 transition" />
-                </div>
-              </div>
+                <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-sky-400 flex-shrink-0" />
+              </button>
             ))
           )}
         </div>

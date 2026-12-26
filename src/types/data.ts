@@ -1,5 +1,51 @@
 export type ColumnDataType = 'numeric' | 'categorical' | 'boolean' | 'datetime';
 
+export type EngineMode = 'gemini' | 'claude' | 'python';
+export type WorkspaceTab = 'report' | 'chat' | 'charts' | 'insights' | 'table' | 'mlops';
+
+export interface AiModelOption {
+  id: string;
+  name: string;
+  shortName: string;
+  provider: 'gemini' | 'claude';
+  tier: 'flagship' | 'frontier' | 'balanced' | 'fast';
+  badge: string;
+  contextWindow: string;
+  description: string;
+}
+
+export interface AiRuntimeConfig {
+  engineMode: EngineMode;
+  geminiModel: string;
+  claudeModel: string;
+  geminiApiKey: string;
+  anthropicApiKey: string;
+  autoFallback: boolean;
+}
+
+export interface ProviderStatus {
+  geminiConfigured: boolean;
+  geminiKeyCount: number;
+  claudeConfigured: boolean;
+  claudeKeyCount: number;
+  pythonAvailable: boolean;
+}
+
+export interface ModelComparisonSide {
+  engine: EngineMode;
+  model: string;
+  report: string;
+  latencyMs: number;
+  isOffline?: boolean;
+  error?: string;
+}
+
+export interface ModelComparisonResponse {
+  left: ModelComparisonSide;
+  right: ModelComparisonSide;
+  consensusSummary: string;
+}
+
 export interface NumericColumnStats {
   columnName: string;
   count: number;
@@ -83,6 +129,9 @@ export interface ChatMessage {
   content: string;
   timestamp: string;
   isError?: boolean;
+  usedEngine?: EngineMode;
+  usedModel?: string;
+  latencyMs?: number;
 }
 
 export interface AnalysisSection {
@@ -103,5 +152,14 @@ export interface SimulatorResponse {
   baselineStats: Record<string, number>;
   coefficients: SimulatorCoefficient[];
   insightSummary?: string;
+  usedEngine?: EngineMode;
+  usedModel?: string;
+  isOffline?: boolean;
 }
 
+export interface EngineMeta {
+  usedEngine?: EngineMode;
+  usedModel?: string;
+  latencyMs?: number;
+  isOffline?: boolean;
+}
