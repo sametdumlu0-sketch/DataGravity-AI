@@ -139,7 +139,9 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'tr-TR';
-    const trVoice = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().includes('tr'));
+    const trVoice = window.speechSynthesis
+      .getVoices()
+      .find((v) => v.lang.toLowerCase().includes('tr'));
     if (trVoice) utterance.voice = trVoice;
     utterance.onstart = () => {
       setIsPlayingAudio(true);
@@ -183,22 +185,29 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Control Header */}
-      <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-4 no-print">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-white">Yönetici Analiz Raporu</h2>
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-[11px] font-mono ${activeInfo.badgeClass}`}>
+      <div className="surface-card rounded-2xl p-6 space-y-5 no-print">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#146C43] font-semibold">
+              01 · YÖNETİCİ ANALİZ RAPORU
+            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-display text-2xl font-bold text-[#16171B] tracking-tight">
+                Yönetici Raporu
+              </h2>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-mono ${activeInfo.badgeClass}`}
+              >
                 <span className={`w-1.5 h-1.5 rounded-full ${activeInfo.dotClass}`} />
                 {activeInfo.modelLabel}
               </span>
               {reportMeta.latencyMs !== undefined && reportText && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.07] text-[10px] font-mono text-slate-400 tabular-nums">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FAF6EA] border border-[#E6E2D8] text-[10px] font-mono text-[#5F6570] tabular-nums">
                   <Clock className="w-3 h-3" /> {reportMeta.latencyMs} ms
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#5F6570]">
               {reportMeta.isOffline
                 ? 'Python (Pandas, SciPy, Scikit-Learn IsolationForest) ile deterministik istatistik raporu.'
                 : 'Seçili AI motoru ile oluşturulan teknik özet, stratejik aksiyonlar ve 45s sesli özet.'}
@@ -210,7 +219,7 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
               type="button"
               onClick={onGenerateOfflineReport}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 transition disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-[#146C43] text-[#146C43] hover:bg-[#146C43] hover:text-white transition disabled:opacity-50"
             >
               <Terminal className="w-3.5 h-3.5" />
               <span>Python Analizi</span>
@@ -228,7 +237,7 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
                       activeInfo.modelLabel
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#FDC70C] hover:bg-[#F2BA00] text-[#16171B] transition"
                 >
                   <Presentation className="w-3.5 h-3.5" />
                   <span>PPTX</span>
@@ -237,9 +246,13 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium bg-white hover:bg-[#FAF6EA] border border-[#E6E2D8] text-[#16171B] transition"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? (
+                    <Check className="w-3.5 h-3.5 text-[#146C43]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-[#5F6570]" />
+                  )}
                   <span>{copied ? 'Kopyalandı' : 'Kopyala'}</span>
                 </button>
 
@@ -247,23 +260,23 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowExportMenu((v) => !v)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 transition"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-medium bg-white hover:bg-[#FAF6EA] border border-[#E6E2D8] text-[#16171B] transition"
                   >
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-3.5 h-3.5 text-[#5F6570]" />
                     <span>İndir</span>
-                    <ChevronDown className="w-3 h-3" />
+                    <ChevronDown className="w-3 h-3 text-[#5F6570]" />
                   </button>
                   {showExportMenu && (
-                    <div className="absolute right-0 mt-1.5 w-48 bg-[#11151E] border border-white/10 rounded-xl shadow-2xl p-1.5 z-50 text-xs space-y-0.5">
+                    <div className="absolute right-0 mt-1.5 w-48 bg-white border border-[#E6E2D8] rounded-2xl shadow-lg p-1.5 z-50 text-xs space-y-0.5">
                       <button
                         type="button"
                         onClick={() => {
                           downloadMarkdownFile(reportText, `${context.filename}_rapor.md`);
                           setShowExportMenu(false);
                         }}
-                        className="w-full px-3 py-2 text-left rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2"
+                        className="w-full px-3 py-2 text-left rounded-xl hover:bg-[#FAF6EA] text-[#16171B] flex items-center gap-2"
                       >
-                        <FileType className="w-3.5 h-3.5 text-sky-400" />
+                        <FileType className="w-3.5 h-3.5 text-[#F0651A]" />
                         <span>Markdown (.md)</span>
                       </button>
                       <button
@@ -277,9 +290,9 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
                           );
                           setShowExportMenu(false);
                         }}
-                        className="w-full px-3 py-2 text-left rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2"
+                        className="w-full px-3 py-2 text-left rounded-xl hover:bg-[#E7F5EC] text-[#16171B] flex items-center gap-2"
                       >
-                        <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                        <Globe className="w-3.5 h-3.5 text-[#146C43]" />
                         <span>HTML Paneli (.html)</span>
                       </button>
                       <button
@@ -288,9 +301,9 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
                           triggerPrintOrPDF();
                           setShowExportMenu(false);
                         }}
-                        className="w-full px-3 py-2 text-left rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2"
+                        className="w-full px-3 py-2 text-left rounded-xl hover:bg-[#FAF6EA] text-[#16171B] flex items-center gap-2"
                       >
-                        <Printer className="w-3.5 h-3.5 text-slate-400" />
+                        <Printer className="w-3.5 h-3.5 text-[#5F6570]" />
                         <span>PDF / Yazdır</span>
                       </button>
                     </div>
@@ -300,18 +313,18 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsDispatcherOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium bg-white hover:bg-[#FAF6EA] border border-[#E6E2D8] text-[#16171B] transition"
                 >
-                  <Share2 className="w-3.5 h-3.5 text-sky-400" />
+                  <Share2 className="w-3.5 h-3.5 text-[#146C43]" />
                   <span>Paylaş</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsReelOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium bg-white hover:bg-[#FCE6D9] border border-[#E6E2D8] text-[#B84308] transition"
                 >
-                  <Video className="w-3.5 h-3.5 text-amber-400" />
+                  <Video className="w-3.5 h-3.5" />
                   <span>Data Reel</span>
                 </button>
               </>
@@ -321,7 +334,7 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
               type="button"
               onClick={() => onGenerateReport(selectedFocus === 'Tümü' ? undefined : selectedFocus)}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-[#090B10] transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#16171B] hover:bg-[#2A2C34] disabled:opacity-50 text-[#FFF9EC] transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>{isLoading ? 'Analiz Ediliyor...' : 'Yenile'}</span>
@@ -329,19 +342,21 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
           </div>
         </div>
 
-        {/* Focus chips */}
-        <div className="pt-3 border-t border-white/[0.07] flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-slate-500 mr-1">Odak:</span>
+        {/* Focus pills */}
+        <div className="pt-4 border-t border-[#E6E2D8] flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#5F6570] mr-1">
+            Odak:
+          </span>
           {FOCUS_AREAS.map((focus) => (
             <button
               key={focus.id}
               type="button"
               onClick={() => handleFocusClick(focus.id)}
               disabled={isLoading}
-              className={`px-3 py-1 rounded-lg text-xs font-medium border transition ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
                 selectedFocus === focus.id
-                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
-                  : 'bg-[#0B0E15] text-slate-400 border-white/[0.07] hover:text-slate-200'
+                  ? 'bg-[#16171B] text-[#FFF9EC] border-[#16171B]'
+                  : 'bg-[#FAF6EA] text-[#5F6570] border-[#E6E2D8] hover:text-[#16171B] hover:border-[#D4CFC2]'
               }`}
             >
               {focus.label}
@@ -357,33 +372,33 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
         />
       )}
 
-      {/* Podcast Player */}
+      {/* Charcoal Podcast Player Band */}
       {!isLoading && reportText && (
-        <div className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
+        <div className="surface-dark rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-3.5">
-            <div className="p-2.5 rounded-xl bg-amber-500/12 border border-amber-500/25 text-amber-400">
-              <Radio className="w-5 h-5" />
-            </div>
+            <Radio className="w-5 h-5 text-[#FDC70C] flex-shrink-0" />
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-100">Sesli Yönetici Özeti</h3>
-                <span className="text-[10px] font-mono text-slate-400 bg-white/[0.04] px-2 py-0.5 rounded">
+                <h3 className="font-display text-sm font-bold text-[#FFF9EC]">
+                  Sesli Yönetici Özeti
+                </h3>
+                <span className="text-[10px] font-mono text-[#FDC70C] bg-[#FDC70C]/15 px-2 py-0.5 rounded-full">
                   45s Podcast
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#B7BBC4] mt-0.5">
                 {activeInfo.modelLabel} tarafından üretilen Türkçe özet seslendirme.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center gap-1 h-6 px-2.5 rounded-lg bg-[#0B0E15] border border-white/[0.06]">
+            <div className="hidden md:flex items-center gap-1 h-7 px-3 rounded-full bg-white/5 border border-white/10">
               {[35, 70, 45, 90, 55, 80, 40, 85, 50, 65].map((h, i) => (
                 <div
                   key={i}
                   className={`w-1 rounded-full transition-all duration-200 ${
-                    isPlayingAudio ? 'bg-amber-400' : 'bg-slate-700'
+                    isPlayingAudio ? 'bg-[#FDC70C]' : 'bg-white/20'
                   }`}
                   style={{ height: isPlayingAudio ? `${h}%` : '22%' }}
                 />
@@ -394,7 +409,7 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
               <button
                 type="button"
                 onClick={handlePlayAudio}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#090B10] font-bold text-xs transition"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#FDC70C] hover:bg-[#F2BA00] text-[#16171B] font-bold text-xs transition"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>{isPausedAudio ? 'Devam Et' : 'Dinle'}</span>
@@ -403,7 +418,7 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
               <button
                 type="button"
                 onClick={handlePauseAudio}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-xs transition"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#F0651A] text-white font-bold text-xs transition"
               >
                 <Pause className="w-3.5 h-3.5 fill-current" />
                 <span>Duraklat</span>
@@ -414,7 +429,7 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
               <button
                 type="button"
                 onClick={handleStopAudio}
-                className="p-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-rose-400 transition"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF9EC] transition"
                 title="Durdur"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
@@ -431,55 +446,57 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
         />
       )}
 
-      {/* Markdown Report Body */}
+      {/* Markdown Report Document */}
       {!isLoading && !reportError && reportText && (
-        <div className="surface-card rounded-2xl p-6 sm:p-8 print:bg-white print:border-none">
-          <div className="prose prose-invert max-w-none prose-headings:text-white prose-headings:font-bold prose-p:text-slate-300 prose-p:leading-relaxed prose-li:text-slate-300 prose-strong:text-sky-300 prose-code:text-emerald-300 prose-code:bg-[#0B0E15] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-table:border prose-table:border-white/[0.08] prose-th:bg-[#0B0E15] prose-th:px-3 prose-th:py-2 prose-td:px-3 prose-td:py-2 print:prose-neutral">
+        <article className="surface-card rounded-2xl p-6 sm:p-10 print:bg-white print:border-none">
+          <div className="editorial-prose max-w-none">
             <ReactMarkdown>{reportText}</ReactMarkdown>
           </div>
 
-          <div className="mt-8 pt-5 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              <MessageSquare className="w-4 h-4 text-sky-400" />
+          <div className="mt-8 pt-6 border-t border-[#E6E2D8] flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
+            <div className="flex items-center gap-2 text-xs text-[#5F6570]">
+              <MessageSquare className="w-4 h-4 text-[#146C43]" />
               <span>Bulgular hakkında derinlemesine soru sormak ister misiniz?</span>
             </div>
             <button
               type="button"
               onClick={() =>
-                onAskQuestionAboutSection('Bu rapordaki stratejik önerileri öncelik sırasına koyup somut KPI hedefleriyle açıklar mısın?')
+                onAskQuestionAboutSection(
+                  'Bu rapordaki stratejik önerileri öncelik sırasına koyup somut KPI hedefleriyle açıklar mısın?'
+                )
               }
-              className="px-3.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-semibold transition whitespace-nowrap"
+              className="px-4 py-2 rounded-full border border-[#146C43] text-[#146C43] hover:bg-[#146C43] hover:text-white text-xs font-semibold transition whitespace-nowrap"
             >
               Danışmana Sor →
             </button>
           </div>
-        </div>
+        </article>
       )}
 
       {!isLoading && !reportText && !reportError && (
-        <div className="surface-card rounded-2xl p-10 text-center space-y-3">
-          <FileText className="w-9 h-9 text-slate-600 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-200">Rapor Henüz Oluşturulmadı</h3>
-          <p className="text-xs text-slate-400">
+        <div className="surface-card rounded-2xl p-12 text-center space-y-3">
+          <FileText className="w-9 h-9 text-[#B7B0A0] mx-auto" />
+          <h3 className="font-display text-base font-bold text-[#16171B]">
+            Rapor Henüz Oluşturulmadı
+          </h3>
+          <p className="text-xs text-[#5F6570]">
             Seçili motor ile yönetici özetini oluşturmak için butona tıklayın.
           </p>
           <button
             type="button"
             onClick={() => onGenerateReport()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-[#090B10] font-bold text-xs transition"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#16171B] hover:bg-[#2A2C34] text-[#FFF9EC] font-semibold text-xs transition"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5 text-[#FDC70C]" />
             <span>Analizi Başlat</span>
           </button>
         </div>
       )}
 
-      {/* Multi-Agent Council */}
       {!isLoading && reportText && (
         <MultiAgentCouncilView context={context} reportText={reportText} aiConfig={aiConfig} />
       )}
 
-      {/* Dual-AI Model Arena */}
       {!isLoading && reportText && (
         <ModelCompareView
           context={context}

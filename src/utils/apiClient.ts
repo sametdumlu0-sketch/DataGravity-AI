@@ -137,9 +137,9 @@ export function getEngineDisplayInfo(engine?: EngineMode | string, modelId?: str
       label: 'Python ML',
       modelLabel: 'Scikit-Learn · Pandas',
       shortName: 'Local ML',
-      accent: 'emerald' as const,
-      badgeClass: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/25',
-      dotClass: 'bg-emerald-400',
+      accent: 'green' as const,
+      badgeClass: 'bg-[#E7F5EC] text-[#146C43] border-[#B7DFC7]',
+      dotClass: 'bg-[#146C43]',
     };
   }
   if (engine === 'claude') {
@@ -148,9 +148,9 @@ export function getEngineDisplayInfo(engine?: EngineMode | string, modelId?: str
       label: 'Claude 5',
       modelLabel: found?.name || modelId || 'Claude Fable 5.2',
       shortName: found?.shortName || 'Fable 5.2',
-      accent: 'amber' as const,
-      badgeClass: 'bg-amber-500/12 text-amber-300 border-amber-500/25',
-      dotClass: 'bg-amber-400',
+      accent: 'orange' as const,
+      badgeClass: 'bg-[#FCE6D9] text-[#B84308] border-[#F6C3A6]',
+      dotClass: 'bg-[#F0651A]',
     };
   }
   const found = GEMINI_MODEL_OPTIONS.find((m) => m.id === modelId);
@@ -158,9 +158,9 @@ export function getEngineDisplayInfo(engine?: EngineMode | string, modelId?: str
     label: 'Gemini 4',
     modelLabel: found?.name || modelId || 'Gemini 4 Carbon',
     shortName: found?.shortName || 'Carbon',
-    accent: 'sky' as const,
-    badgeClass: 'bg-sky-500/12 text-sky-300 border-sky-500/25',
-    dotClass: 'bg-sky-400',
+    accent: 'gold' as const,
+    badgeClass: 'bg-[#FDF3D2] text-[#7D5E00] border-[#F3D878]',
+    dotClass: 'bg-[#FDC70C]',
   };
 }
 

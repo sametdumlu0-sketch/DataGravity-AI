@@ -70,7 +70,7 @@ CUST-5020,9,245,2205,Aylik,4,Fiber,Evet`
   {
     id: 'hr_turnover',
     title: '💼 Çalışan Performansı & Ayrılma (HR)',
-    description: 'Çalışan yaşları, departmanlar, maaslar, tatmin skorları, kıdem yılı ve şirketten ayrılma durumu.',
+    description: 'Çalışan yaşları, departmanlar, maaşlar, tatmin skorları, kıdem yılı ve şirketten ayrılma durumu.',
     category: 'İnsan Kaynakları',
     iconName: 'UserCheck',
     csvData: `Calisan_ID,Departman,Yas,Aylik_Maas_TL,Tatmin_Skoru,Yillik_Mesai_Saat,Sirketteki_Yil,Son_Promosyon_Yil,Ayrildi_Mi

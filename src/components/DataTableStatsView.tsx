@@ -11,7 +11,6 @@ import {
   Undo2,
   CheckCircle2,
   AlertCircle,
-  FlaskConical,
   Plus,
   Download,
 } from 'lucide-react';
@@ -92,7 +91,6 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
       }
 
       setLastJsCode(data.jsFunctionCode);
-      // Deep-clone rows before executing user-triggered transform so original data is never mutated
       const clonedRows = dataRows.map((r) => ({ ...r }));
       const fn = new Function('rows', `'use strict'; ${data.jsFunctionCode}`);
       const transformed = fn(clonedRows);
@@ -106,7 +104,9 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
       setCurrentPage(1);
       setTransformSuccess(
         `${data.explanation || 'Tablo güncellendi.'}${
-          diff !== 0 ? ` (${dataRows.length} → ${transformed.length} satır)` : ` (${transformed.length} satır)`
+          diff !== 0
+            ? ` (${dataRows.length} → ${transformed.length} satır)`
+            : ` (${transformed.length} satır)`
         }`
       );
     } catch (err: any) {
@@ -199,22 +199,22 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
         }}
       />
 
-      {/* Sub-navigation */}
+      {/* Pill Sub-navigation */}
       <div className="surface-card rounded-2xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#FAF6EA] p-1 rounded-full border border-[#E6E2D8]">
           {([
             ['preview', `Veri Tablosu (${dataRows.length})`],
-            ['describe', 'İstatistik Özet (describe)'],
-            ['synthetic', 'Sentetik Veri Üretici'],
+            ['describe', 'İstatistik Özet'],
+            ['synthetic', 'Sentetik Veri'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setActiveSubTab(key)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
                 activeSubTab === key
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/35'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent hover:bg-white/[0.04]'
+                  ? 'bg-[#16171B] text-[#FFF9EC]'
+                  : 'text-[#5F6570] hover:text-[#16171B]'
               }`}
             >
               {label}
@@ -225,7 +225,7 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
         {activeSubTab === 'preview' && (
           <div className="flex items-center gap-2">
             <div className="relative flex-1 sm:w-52">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#7C828D] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
@@ -234,24 +234,28 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                   setCurrentPage(1);
                 }}
                 placeholder="Tabloda ara..."
-                className="w-full bg-[#0B0E15] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="w-full bg-[#FAF6EA] border border-[#E6E2D8] rounded-full pl-9 pr-3 py-1.5 text-xs text-[#16171B] placeholder-[#7C828D] focus:outline-none focus:border-[#146C43]"
               />
             </div>
             <button
               type="button"
-              onClick={() => downloadCSVFile(sortedData, `${context.filename.replace(/\.[^.]+$/, '')}_export.csv`)}
-              className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-mono text-slate-200 flex items-center gap-1"
+              onClick={() =>
+                downloadCSVFile(sortedData, `${context.filename.replace(/\.[^.]+$/, '')}_export.csv`)
+              }
+              className="px-3 py-1.5 rounded-full bg-white hover:bg-[#E7F5EC] border border-[#E6E2D8] text-xs font-mono text-[#16171B] flex items-center gap-1 transition"
               title="Mevcut tabloyu CSV indir"
             >
-              <Download className="w-3 h-3" /> CSV
+              <Download className="w-3 h-3 text-[#146C43]" /> CSV
             </button>
             <button
               type="button"
-              onClick={() => downloadJSONFile(sortedData, `${context.filename.replace(/\.[^.]+$/, '')}_export.json`)}
-              className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.09] text-xs font-mono text-slate-200 flex items-center gap-1"
+              onClick={() =>
+                downloadJSONFile(sortedData, `${context.filename.replace(/\.[^.]+$/, '')}_export.json`)
+              }
+              className="px-3 py-1.5 rounded-full bg-white hover:bg-[#FDF3D2] border border-[#E6E2D8] text-xs font-mono text-[#16171B] flex items-center gap-1 transition"
               title="Mevcut tabloyu JSON indir"
             >
-              <Download className="w-3 h-3" /> JSON
+              <Download className="w-3 h-3 text-[#B88600]" /> JSON
             </button>
           </div>
         )}
@@ -262,10 +266,14 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
         <div className="space-y-4">
           <div className="surface-card rounded-2xl p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Wand2 className="w-4 h-4 text-sky-400" />
-                <h3 className="text-sm font-bold text-slate-100">Doğal Dille Veri Düzenleyici</h3>
-                <span className={`px-2 py-0.5 rounded border text-[10px] font-mono ${engineInfo.badgeClass}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <Wand2 className="w-4 h-4 text-[#F0651A]" />
+                <h3 className="font-display text-sm font-bold text-[#16171B]">
+                  Doğal Dille Veri Düzenleyici
+                </h3>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full border text-[10px] font-mono ${engineInfo.badgeClass}`}
+                >
                   {engineInfo.shortName}
                 </span>
               </div>
@@ -279,9 +287,9 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                       setTransformHistory((h) => h.slice(0, -1));
                       setTransformSuccess('Son işlem geri alındı.');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] text-xs text-slate-300"
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FAF6EA] border border-[#E6E2D8] text-xs text-[#16171B]"
                   >
-                    <Undo2 className="w-3 h-3 text-amber-400" /> Geri Al ({transformHistory.length})
+                    <Undo2 className="w-3 h-3 text-[#B84308]" /> Geri Al ({transformHistory.length})
                   </button>
                 )}
                 {(dataRows.length !== context.allData.length || transformHistory.length > 0) && (
@@ -293,9 +301,9 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                       setLastJsCode(null);
                       setTransformSuccess('Orijinal veriye dönüldü.');
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] text-xs text-slate-300"
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FAF6EA] border border-[#E6E2D8] text-xs text-[#16171B]"
                   >
-                    <RotateCcw className="w-3 h-3 text-sky-400" /> Sıfırla
+                    <RotateCcw className="w-3 h-3 text-[#146C43]" /> Sıfırla
                   </button>
                 )}
               </div>
@@ -308,15 +316,19 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                 onChange={(e) => setTransformCommand(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleTransformData()}
                 placeholder='Örn: "Eksik değer içeren satırları temizle" veya "Metin sütunlarını büyük harf yap"'
-                className="flex-1 bg-[#0B0E15] border border-white/10 rounded-lg px-3.5 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="flex-1 bg-[#FAF6EA] border border-[#E6E2D8] rounded-full px-4 py-2 text-xs text-[#16171B] placeholder-[#7C828D] focus:outline-none focus:border-[#146C43]"
               />
               <button
                 type="button"
                 onClick={() => handleTransformData()}
                 disabled={isTransforming || !transformCommand.trim()}
-                className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-[#090B10] font-bold text-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="px-5 py-2 rounded-full bg-[#16171B] hover:bg-[#2A2C34] disabled:opacity-50 text-[#FFF9EC] font-semibold text-xs transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                {isTransforming ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                {isTransforming ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#FDC70C]" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5 text-[#FDC70C]" />
+                )}
                 <span>Uygula</span>
               </button>
             </div>
@@ -334,7 +346,7 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                     setTransformCommand(preset);
                     handleTransformData(preset);
                   }}
-                  className="px-2.5 py-1 rounded-md bg-[#0B0E15] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-slate-300 transition"
+                  className="px-3 py-1 rounded-full bg-[#FAF6EA] hover:bg-[#FDF3D2] border border-[#E6E2D8] text-[11px] text-[#16171B] transition"
                 >
                   {preset}
                 </button>
@@ -342,12 +354,12 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
             </div>
 
             {transformSuccess && (
-              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5">
+              <div className="p-3 rounded-xl bg-[#E7F5EC] border border-[#B7DFC7] text-[#146C43] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" /> {transformSuccess}
                 </span>
                 {lastJsCode && (
-                  <code className="text-[10px] font-mono text-slate-400 truncate max-w-sm">
+                  <code className="text-[10px] font-mono text-[#16171B] bg-white px-2 py-0.5 rounded border border-[#E6E2D8] truncate max-w-sm">
                     {lastJsCode}
                   </code>
                 )}
@@ -355,7 +367,7 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
             )}
 
             {transformError && (
-              <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-1.5">
+              <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-xs flex items-center gap-1.5">
                 <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" /> {transformError}
               </div>
             )}
@@ -363,39 +375,39 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
 
           <div className="surface-card rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300 border-collapse">
-                <thead className="bg-[#0B0E15] text-slate-400 border-b border-white/[0.08] uppercase text-[10px] tracking-wider font-mono">
+              <table className="w-full text-left text-xs text-[#16171B] border-collapse">
+                <thead className="bg-[#FAF6EA] text-[#5F6570] border-b border-[#E6E2D8] uppercase text-[10px] tracking-wider font-mono sticky top-0">
                   <tr>
-                    <th className="py-3 px-3.5 w-10 text-center border-r border-white/[0.06]">#</th>
+                    <th className="py-3 px-3.5 w-10 text-center border-r border-[#E6E2D8]">#</th>
                     {context.columns.map((col) => (
                       <th
                         key={col.name}
                         onClick={() => handleSort(col.name)}
-                        className="py-3 px-3.5 cursor-pointer hover:bg-white/[0.04] transition whitespace-nowrap border-r border-white/[0.05]"
+                        className="py-3 px-3.5 cursor-pointer hover:bg-[#F2ECDC] transition whitespace-nowrap border-r border-[#E6E2D8]/70"
                       >
                         <div className="flex items-center justify-between gap-1.5">
                           <span>{col.name}</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-500" />
+                          <ArrowUpDown className="w-3 h-3 text-[#7C828D]" />
                         </div>
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.05]">
+                <tbody className="divide-y divide-[#E6E2D8]/70">
                   {paginatedData.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-white/[0.02] transition">
-                      <td className="py-2.5 px-3.5 text-center font-mono text-[11px] text-slate-500 tabular-nums border-r border-white/[0.05]">
+                    <tr key={idx} className="hover:bg-[#FAF6EA]/70 transition">
+                      <td className="py-2.5 px-3.5 text-center font-mono text-[11px] text-[#7C828D] tabular-nums border-r border-[#E6E2D8]/70">
                         {(currentPage - 1) * pageSize + idx + 1}
                       </td>
                       {allColumns.map((col) => (
                         <td
                           key={col}
-                          className="py-2.5 px-3.5 whitespace-nowrap border-r border-white/[0.04] text-slate-200 tabular-nums"
+                          className="py-2.5 px-3.5 whitespace-nowrap border-r border-[#E6E2D8]/50 text-[#16171B] tabular-nums"
                         >
                           {row[col] !== null && row[col] !== undefined && row[col] !== '' ? (
                             String(row[col])
                           ) : (
-                            <span className="text-slate-600 italic font-mono">null</span>
+                            <span className="text-[#9A958A] italic font-mono">null</span>
                           )}
                         </td>
                       ))}
@@ -403,7 +415,7 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                   ))}
                   {paginatedData.length === 0 && (
                     <tr>
-                      <td colSpan={allColumns.length + 1} className="py-8 text-center text-slate-500">
+                      <td colSpan={allColumns.length + 1} className="py-8 text-center text-[#5F6570]">
                         Eşleşen kayıt bulunamadı.
                       </td>
                     </tr>
@@ -412,9 +424,10 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
               </table>
             </div>
 
-            <div className="px-4 py-3 border-t border-white/[0.08] bg-[#0B0E15] flex items-center justify-between text-xs text-slate-400">
-              <span className="tabular-nums">
-                {sortedData.length} kayıttan {sortedData.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–
+            <div className="px-4 py-3 border-t border-[#E6E2D8] bg-[#FAF6EA] flex items-center justify-between text-xs text-[#5F6570]">
+              <span className="tabular-nums font-mono text-[11px]">
+                {sortedData.length} kayıttan{' '}
+                {sortedData.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–
                 {Math.min(currentPage * pageSize, sortedData.length)}
               </span>
               <div className="flex items-center gap-2">
@@ -422,18 +435,18 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="p-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-30"
+                  className="p-1.5 rounded-full bg-white border border-[#E6E2D8] hover:bg-[#16171B] hover:text-[#FFF9EC] disabled:opacity-30 transition"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="font-mono text-[11px] tabular-nums">
+                <span className="font-mono text-[11px] text-[#16171B] tabular-nums">
                   {currentPage} / {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="p-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-30"
+                  className="p-1.5 rounded-full bg-white border border-[#E6E2D8] hover:bg-[#16171B] hover:text-[#FFF9EC] disabled:opacity-30 transition"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -447,11 +460,13 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
       {activeSubTab === 'describe' && (
         <div className="space-y-5">
           {context.numericStats.length > 0 && (
-            <div className="surface-card rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-bold text-slate-100">Sayısal Sütun İstatistikleri</h3>
-              <div className="overflow-x-auto rounded-lg border border-white/[0.07]">
+            <div className="surface-card rounded-2xl p-6 space-y-3">
+              <h3 className="font-display text-base font-bold text-[#16171B]">
+                Sayısal Sütun İstatistikleri
+              </h3>
+              <div className="overflow-x-auto rounded-xl border border-[#E6E2D8]">
                 <table className="w-full text-left text-xs border-collapse font-mono tabular-nums">
-                  <thead className="bg-[#0B0E15] text-slate-400 text-[10px] uppercase">
+                  <thead className="bg-[#FAF6EA] text-[#5F6570] text-[10px] uppercase border-b border-[#E6E2D8]">
                     <tr>
                       <th className="py-2.5 px-3">Sütun</th>
                       <th className="py-2.5 px-3">Sayı</th>
@@ -465,19 +480,19 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                       <th className="py-2.5 px-3">Eksik</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05] text-[11px]">
+                  <tbody className="divide-y divide-[#E6E2D8]/70 text-[11px]">
                     {context.numericStats.map((s) => (
-                      <tr key={s.columnName} className="hover:bg-white/[0.02]">
-                        <td className="py-2 px-3 text-sky-300 font-semibold">{s.columnName}</td>
-                        <td className="py-2 px-3 text-slate-300">{s.count}</td>
-                        <td className="py-2 px-3 text-white font-bold">{s.mean}</td>
-                        <td className="py-2 px-3 text-slate-400">{s.std}</td>
-                        <td className="py-2 px-3 text-rose-300">{s.min}</td>
-                        <td className="py-2 px-3 text-slate-400">{s.q25}</td>
-                        <td className="py-2 px-3 text-emerald-300">{s.median}</td>
-                        <td className="py-2 px-3 text-slate-400">{s.q75}</td>
-                        <td className="py-2 px-3 text-sky-300">{s.max}</td>
-                        <td className="py-2 px-3 text-amber-300">{s.nullCount}</td>
+                      <tr key={s.columnName} className="hover:bg-[#FAF6EA]/60">
+                        <td className="py-2 px-3 text-[#146C43] font-semibold">{s.columnName}</td>
+                        <td className="py-2 px-3 text-[#5F6570]">{s.count}</td>
+                        <td className="py-2 px-3 text-[#16171B] font-bold">{s.mean}</td>
+                        <td className="py-2 px-3 text-[#5F6570]">{s.std}</td>
+                        <td className="py-2 px-3 text-[#B84308]">{s.min}</td>
+                        <td className="py-2 px-3 text-[#5F6570]">{s.q25}</td>
+                        <td className="py-2 px-3 text-[#146C43]">{s.median}</td>
+                        <td className="py-2 px-3 text-[#5F6570]">{s.q75}</td>
+                        <td className="py-2 px-3 text-[#16171B]">{s.max}</td>
+                        <td className="py-2 px-3 text-[#7D5E00]">{s.nullCount}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -487,11 +502,13 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
           )}
 
           {context.categoricalStats.length > 0 && (
-            <div className="surface-card rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-bold text-slate-100">Kategorik Sütun Özeti</h3>
-              <div className="overflow-x-auto rounded-lg border border-white/[0.07]">
+            <div className="surface-card rounded-2xl p-6 space-y-3">
+              <h3 className="font-display text-base font-bold text-[#16171B]">
+                Kategorik Sütun Özeti
+              </h3>
+              <div className="overflow-x-auto rounded-xl border border-[#E6E2D8]">
                 <table className="w-full text-left text-xs border-collapse font-mono tabular-nums">
-                  <thead className="bg-[#0B0E15] text-slate-400 text-[10px] uppercase">
+                  <thead className="bg-[#FAF6EA] text-[#5F6570] text-[10px] uppercase border-b border-[#E6E2D8]">
                     <tr>
                       <th className="py-2.5 px-3">Sütun</th>
                       <th className="py-2.5 px-3">Geçerli</th>
@@ -501,15 +518,15 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                       <th className="py-2.5 px-3">Eksik</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05] text-[11px]">
+                  <tbody className="divide-y divide-[#E6E2D8]/70 text-[11px]">
                     {context.categoricalStats.map((s) => (
-                      <tr key={s.columnName} className="hover:bg-white/[0.02]">
-                        <td className="py-2 px-3 text-emerald-300 font-semibold">{s.columnName}</td>
-                        <td className="py-2 px-3 text-slate-300">{s.count}</td>
-                        <td className="py-2 px-3 text-white font-bold">{s.unique}</td>
-                        <td className="py-2 px-3 text-amber-300">{s.topValue}</td>
-                        <td className="py-2 px-3 text-slate-400">{s.topFreq}</td>
-                        <td className="py-2 px-3 text-amber-300">{s.nullCount}</td>
+                      <tr key={s.columnName} className="hover:bg-[#FAF6EA]/60">
+                        <td className="py-2 px-3 text-[#B84308] font-semibold">{s.columnName}</td>
+                        <td className="py-2 px-3 text-[#5F6570]">{s.count}</td>
+                        <td className="py-2 px-3 text-[#16171B] font-bold">{s.unique}</td>
+                        <td className="py-2 px-3 text-[#7D5E00]">{s.topValue}</td>
+                        <td className="py-2 px-3 text-[#5F6570]">{s.topFreq}</td>
+                        <td className="py-2 px-3 text-[#146C43]">{s.nullCount}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -523,28 +540,28 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
       {/* Synthetic Data Generator */}
       {activeSubTab === 'synthetic' && (
         <div className="surface-card rounded-2xl p-6 space-y-5">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-sky-500/12 border border-sky-500/25 text-sky-400">
-              <FlaskConical className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-100">Sentetik Veri Çoğaltıcı</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                İstatistiksel dağılımı ve sütun tiplerini koruyarak test/ML için yeni satırlar üretin.
-              </p>
-            </div>
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#7D5E00] font-semibold block">
+              SENTETİK VERİ ÇOĞALTICI
+            </span>
+            <h3 className="font-display text-xl font-bold text-[#16171B] mt-0.5">
+              Dağılımı koruyan yeni kayıtlar üretin
+            </h3>
+            <p className="text-xs text-[#5F6570] mt-0.5">
+              Sütun tiplerini ve istatistiksel dağılımı bozmadan test/ML amaçlı ek satırlar oluşturun.
+            </p>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#0B0E15] border border-white/[0.08] flex flex-wrap items-center gap-2.5">
+          <div className="p-4 rounded-2xl bg-[#FAF6EA] border border-[#E6E2D8] flex flex-wrap items-center gap-2.5">
             {[50, 100, 500, 1000].map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setSyntheticTargetCount(c)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold transition border ${
+                className={`px-4 py-1.5 rounded-full text-xs font-mono font-semibold transition border ${
                   syntheticTargetCount === c
-                    ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-                    : 'bg-[#11151E] text-slate-300 border-white/[0.08]'
+                    ? 'bg-[#16171B] text-[#FFF9EC] border-[#16171B]'
+                    : 'bg-white text-[#16171B] border-[#E6E2D8] hover:border-[#16171B]'
                 }`}
               >
                 +{c}
@@ -555,27 +572,33 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
               min={10}
               max={5000}
               value={syntheticTargetCount}
-              onChange={(e) => setSyntheticTargetCount(Math.max(10, Math.min(5000, Number(e.target.value))))}
-              className="w-24 bg-[#11151E] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white"
+              onChange={(e) =>
+                setSyntheticTargetCount(Math.max(10, Math.min(5000, Number(e.target.value))))
+              }
+              className="w-24 bg-white border border-[#E6E2D8] rounded-full px-3.5 py-1.5 text-xs font-mono text-[#16171B]"
             />
             <button
               type="button"
               onClick={handleGenerateSynthetic}
               disabled={isSyntheticLoading}
-              className="ml-auto px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-[#090B10] font-bold text-xs transition inline-flex items-center gap-1.5"
+              className="ml-auto px-5 py-2 rounded-full bg-[#FDC70C] hover:bg-[#F2BA00] disabled:opacity-50 text-[#16171B] font-bold text-xs transition inline-flex items-center gap-1.5"
             >
-              {isSyntheticLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              {isSyntheticLoading ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" />
+              )}
               <span>{syntheticTargetCount} Satır Üret</span>
             </button>
           </div>
 
           {syntheticErrorMsg && (
-            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
+            <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-xs">
               {syntheticErrorMsg}
             </div>
           )}
           {syntheticSuccessMsg && (
-            <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center gap-1.5">
+            <div className="p-3 rounded-xl bg-[#E7F5EC] border border-[#B7DFC7] text-[#146C43] text-xs font-medium flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" /> {syntheticSuccessMsg}
             </div>
           )}
@@ -591,35 +614,41 @@ export const DataTableStatsView: React.FC<DataTableStatsViewProps> = ({ context,
                     setTransformSuccess(`${syntheticRows.length} sentetik satır tabloya eklendi.`);
                     setActiveSubTab('preview');
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#146C43] hover:bg-[#105736] text-white text-xs font-semibold transition"
                 >
                   <Plus className="w-3.5 h-3.5" /> Mevcut Tabloya Ekle
                 </button>
                 <button
                   type="button"
-                  onClick={() => downloadCSVFile(syntheticRows, `sentetik_${syntheticRows.length}_satir.csv`)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-slate-200 text-xs font-semibold"
+                  onClick={() =>
+                    downloadCSVFile(syntheticRows, `sentetik_${syntheticRows.length}_satir.csv`)
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#FAF6EA] border border-[#E6E2D8] text-[#16171B] text-xs font-semibold transition"
                 >
                   <Download className="w-3.5 h-3.5" /> CSV İndir
                 </button>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0B0E15]">
+              <div className="overflow-x-auto rounded-xl border border-[#E6E2D8] bg-white">
                 <table className="w-full text-left text-[11px] font-mono">
-                  <thead className="bg-[#11151E] text-slate-400">
+                  <thead className="bg-[#FAF6EA] text-[#5F6570] border-b border-[#E6E2D8]">
                     <tr>
                       <th className="py-2 px-3">#</th>
                       {Object.keys(syntheticRows[0]).map((c) => (
-                        <th key={c} className="py-2 px-3 whitespace-nowrap">{c}</th>
+                        <th key={c} className="py-2 px-3 whitespace-nowrap">
+                          {c}
+                        </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-[#E6E2D8]/60">
                     {syntheticRows.slice(0, 5).map((r, i) => (
                       <tr key={i}>
-                        <td className="py-2 px-3 text-sky-400">{i + 1}</td>
+                        <td className="py-2 px-3 text-[#146C43] font-semibold">{i + 1}</td>
                         {Object.keys(r).map((c) => (
-                          <td key={c} className="py-2 px-3 whitespace-nowrap text-slate-200">{String(r[c])}</td>
+                          <td key={c} className="py-2 px-3 whitespace-nowrap text-[#16171B]">
+                            {String(r[c])}
+                          </td>
                         ))}
                       </tr>
                     ))}

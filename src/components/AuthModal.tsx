@@ -44,72 +44,101 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-[#11151E] border border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative">
-        <button type="button" onClick={onClose} className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#16171B]/55 backdrop-blur-sm animate-fadeIn"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white border border-[#E6E2D8] rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 relative"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 right-4 p-1.5 rounded-full text-[#5F6570] hover:text-[#16171B] hover:bg-[#FAF6EA]"
+        >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex justify-center gap-2 pb-3 border-b border-white/[0.08]">
+        <div className="text-center space-y-1">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#146C43] font-semibold">
+            DATAGRAVITY HESABI
+          </span>
+          <h3 className="font-display text-xl font-bold text-[#16171B]">
+            {activeTab === 'login' ? 'Tekrar hoş geldiniz' : 'Yeni hesap oluşturun'}
+          </h3>
+        </div>
+
+        <div className="flex justify-center gap-1.5 p-1 rounded-full bg-[#FAF6EA] border border-[#E6E2D8]">
           <button
             type="button"
-            onClick={() => { setActiveTab('login'); setErrorMsg(null); }}
-            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-              activeTab === 'login' ? 'bg-sky-500 text-[#090B10]' : 'text-slate-400 hover:text-white'
+            onClick={() => {
+              setActiveTab('login');
+              setErrorMsg(null);
+            }}
+            className={`flex-1 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+              activeTab === 'login'
+                ? 'bg-[#16171B] text-[#FFF9EC]'
+                : 'text-[#5F6570] hover:text-[#16171B]'
             }`}
           >
             <LogIn className="w-3.5 h-3.5" /> Giriş Yap
           </button>
           <button
             type="button"
-            onClick={() => { setActiveTab('register'); setErrorMsg(null); }}
-            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-              activeTab === 'register' ? 'bg-sky-500 text-[#090B10]' : 'text-slate-400 hover:text-white'
+            onClick={() => {
+              setActiveTab('register');
+              setErrorMsg(null);
+            }}
+            className={`flex-1 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+              activeTab === 'register'
+                ? 'bg-[#16171B] text-[#FFF9EC]'
+                : 'text-[#5F6570] hover:text-[#16171B]'
             }`}
           >
             <UserPlus className="w-3.5 h-3.5" /> Kayıt Ol
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-3">
           {activeTab === 'register' && (
             <div className="relative">
-              <User className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <User className="w-4 h-4 text-[#7C828D] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ad Soyad"
-                className="w-full pl-9 pr-3 py-2.5 bg-[#0B0E15] border border-white/10 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="w-full pl-10 pr-4 py-2.5 bg-[#FAF6EA] border border-[#E6E2D8] rounded-full text-xs text-[#16171B] placeholder-[#7C828D] focus:outline-none focus:border-[#146C43]"
               />
             </div>
           )}
           <div className="relative">
-            <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Mail className="w-4 h-4 text-[#7C828D] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ornek@sirket.com"
-              className="w-full pl-9 pr-3 py-2.5 bg-[#0B0E15] border border-white/10 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#FAF6EA] border border-[#E6E2D8] rounded-full text-xs text-[#16171B] placeholder-[#7C828D] focus:outline-none focus:border-[#146C43]"
             />
           </div>
           <div className="relative">
-            <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Lock className="w-4 h-4 text-[#7C828D] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Şifre"
-              className="w-full pl-9 pr-3 py-2.5 bg-[#0B0E15] border border-white/10 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#FAF6EA] border border-[#E6E2D8] rounded-full text-xs text-[#16171B] placeholder-[#7C828D] focus:outline-none focus:border-[#146C43]"
             />
           </div>
 
           {errorMsg && (
-            <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs text-center">
+            <div className="p-2.5 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-xs text-center">
               {errorMsg}
             </div>
           )}
@@ -117,9 +146,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-[#090B10] font-bold text-xs flex items-center justify-center gap-1.5 transition"
+            className="w-full py-2.5 rounded-full bg-[#FDC70C] hover:bg-[#F2BA00] disabled:opacity-50 text-[#16171B] font-bold text-xs flex items-center justify-center gap-1.5 transition"
           >
-            <span>{isLoading ? 'İşleniyor...' : activeTab === 'login' ? 'Giriş Yap' : 'Hesap Oluştur'}</span>
+            <span>
+              {isLoading
+                ? 'İşleniyor...'
+                : activeTab === 'login'
+                ? 'Giriş Yap'
+                : 'Hesap Oluştur'}
+            </span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </form>

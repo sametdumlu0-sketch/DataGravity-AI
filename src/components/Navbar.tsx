@@ -1,11 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Sparkles,
-  BarChart3,
   FileSpreadsheet,
   Download,
   RotateCcw,
-  MessageSquare,
   Search,
   Mic,
   User,
@@ -16,11 +13,7 @@ import {
   Printer,
   FileText,
   Globe,
-  Cpu,
-  Terminal,
   Settings,
-  SlidersHorizontal,
-  Code2,
 } from 'lucide-react';
 import {
   AiRuntimeConfig,
@@ -58,13 +51,13 @@ interface NavbarProps {
   providerStatus: ProviderStatus | null;
 }
 
-const TABS: Array<{ id: WorkspaceTab; label: string; icon: React.ElementType }> = [
-  { id: 'report', label: 'Yönetici Raporu', icon: FileText },
-  { id: 'chat', label: 'Veri Danışmanı', icon: MessageSquare },
-  { id: 'charts', label: 'Görsel Keşif', icon: BarChart3 },
-  { id: 'insights', label: 'Simülasyon & Kök Neden', icon: SlidersHorizontal },
-  { id: 'table', label: 'Veri Stüdyosu', icon: FileSpreadsheet },
-  { id: 'mlops', label: 'Kod & ML MLOps', icon: Code2 },
+const TABS: Array<{ id: WorkspaceTab; label: string }> = [
+  { id: 'report', label: 'Yönetici Raporu' },
+  { id: 'chat', label: 'Veri Danışmanı' },
+  { id: 'charts', label: 'Görsel Keşif' },
+  { id: 'insights', label: 'Simülasyon & Kök Neden' },
+  { id: 'table', label: 'Veri Stüdyosu' },
+  { id: 'mlops', label: 'Kod & ML MLOps' },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -118,136 +111,164 @@ export const Navbar: React.FC<NavbarProps> = ({
     aiConfig.anthropicApiKey.trim().length > 8;
 
   return (
-    <header className="sticky top-0 z-40 bg-[#090B10]/90 backdrop-blur-xl border-b border-white/[0.08]">
-      {/* TIER 1: Global Bar */}
+    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#E6E2D8]">
+      {/* Tier 1: Global Editorial Header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 gap-3">
-          {/* Brand */}
-          <div className="flex items-center gap-2.5 flex-shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-sky-500 flex items-center justify-center text-[#090B10]">
-              <BarChart3 className="w-4 h-4 stroke-[2.5]" />
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-extrabold text-sm tracking-tight text-white">DataGravity</span>
-              <span className="text-xs font-mono text-sky-400">v3.0</span>
-            </div>
-          </div>
-
-          {/* Search / Command Trigger */}
+        <div className="flex items-center justify-between h-16 gap-3">
+          {/* Circular Gold/Green Brand Emblem */}
           <button
             type="button"
-            onClick={onOpenCommandPalette}
-            className="hidden lg:flex items-center justify-between w-64 h-8 px-3 rounded-lg bg-[#11151E] hover:bg-[#171c28] border border-white/[0.08] text-slate-400 text-xs transition"
+            onClick={currentFilename ? onReset : undefined}
+            className={`flex items-center gap-2.5 flex-shrink-0 text-left ${
+              currentFilename ? 'cursor-pointer' : 'cursor-default'
+            }`}
+            title={currentFilename ? 'Ana sayfaya dön' : 'DataGravity AI'}
           >
-            <span className="flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 text-slate-500" />
-              <span>Komut ara...</span>
+            <span className="w-9 h-9 rounded-full bg-[#FDC70C] flex items-center justify-center flex-shrink-0 border border-[#EAB400]">
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" aria-hidden="true">
+                <path
+                  d="M6 17v-5m6 5V7m6 10v-3"
+                  stroke="#146C43"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                />
+              </svg>
             </span>
-            <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] font-mono text-slate-400">
-              Ctrl K
-            </kbd>
+            <span className="flex items-baseline gap-1.5">
+              <span className="font-display font-bold text-base tracking-tight text-[#16171B]">
+                DataGravity
+              </span>
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#146C43] font-medium">
+                v3.0
+              </span>
+            </span>
           </button>
 
-          {/* Tri-Engine Switcher Pill */}
-          <div className="flex items-center p-0.5 rounded-lg bg-[#11151E] border border-white/[0.08] text-[11px] font-semibold">
+          {/* Center: Tri-Engine Pill Switcher + Command Search */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center p-1 rounded-full bg-[#FAF6EA] border border-[#E6E2D8] text-[11px] font-semibold">
+              <button
+                id="engine-gemini-btn"
+                type="button"
+                onClick={() => setEngineMode('gemini')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition whitespace-nowrap ${
+                  aiConfig.engineMode === 'gemini'
+                    ? 'bg-[#FDC70C] text-[#16171B]'
+                    : 'text-[#5F6570] hover:text-[#16171B]'
+                }`}
+                title="Google Gemini 4 (Carbon / Neon / Helium)"
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    aiConfig.engineMode === 'gemini' ? 'bg-[#16171B]' : 'bg-[#FDC70C]'
+                  }`}
+                />
+                <span className="hidden sm:inline">Gemini 4</span>
+                <span className="sm:hidden">G4</span>
+              </button>
+              <button
+                id="engine-claude-btn"
+                type="button"
+                onClick={() => setEngineMode('claude')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition whitespace-nowrap ${
+                  aiConfig.engineMode === 'claude'
+                    ? 'bg-[#F0651A] text-white'
+                    : 'text-[#5F6570] hover:text-[#16171B]'
+                }`}
+                title="Anthropic Claude 5 (Fable 5.2 / Opus 5.6 / Sonnet 5.6)"
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    aiConfig.engineMode === 'claude' ? 'bg-white' : 'bg-[#F0651A]'
+                  }`}
+                />
+                <span className="hidden sm:inline">Claude 5</span>
+                <span className="sm:hidden">C5</span>
+              </button>
+              <button
+                id="engine-python-btn"
+                type="button"
+                onClick={() => setEngineMode('python')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition whitespace-nowrap ${
+                  aiConfig.engineMode === 'python'
+                    ? 'bg-[#146C43] text-white'
+                    : 'text-[#5F6570] hover:text-[#16171B]'
+                }`}
+                title="Lokal Python ML Motoru (Pandas / Scikit-Learn)"
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    aiConfig.engineMode === 'python' ? 'bg-white' : 'bg-[#146C43]'
+                  }`}
+                />
+                <span className="hidden sm:inline">Python ML</span>
+                <span className="sm:hidden">ML</span>
+              </button>
+            </div>
+
             <button
-              id="engine-gemini-btn"
               type="button"
-              onClick={() => setEngineMode('gemini')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition ${
-                aiConfig.engineMode === 'gemini'
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-              title="Google Gemini 4 (Carbon / Neon / Helium)"
+              onClick={onOpenCommandPalette}
+              className="hidden xl:flex items-center justify-between w-44 h-8 px-3 rounded-full bg-white hover:bg-[#FAF6EA] border border-[#E6E2D8] text-[#5F6570] text-xs transition"
             >
-              <Sparkles className="w-3 h-3" />
-              <span className="hidden sm:inline">Gemini 4</span>
-            </button>
-            <button
-              id="engine-claude-btn"
-              type="button"
-              onClick={() => setEngineMode('claude')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition ${
-                aiConfig.engineMode === 'claude'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-              title="Anthropic Claude 5 (Fable 5.2 / Opus 5.6 / Sonnet 5.6)"
-            >
-              <Cpu className="w-3 h-3" />
-              <span className="hidden sm:inline">Claude 5</span>
-            </button>
-            <button
-              id="engine-python-btn"
-              type="button"
-              onClick={() => setEngineMode('python')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition ${
-                aiConfig.engineMode === 'python'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-              title="Lokal Python ML Motoru (Pandas / Scikit-Learn)"
-            >
-              <Terminal className="w-3 h-3" />
-              <span className="hidden sm:inline">Python ML</span>
+              <span className="flex items-center gap-1.5 truncate">
+                <Search className="w-3.5 h-3.5 text-[#7C828D]" />
+                <span>Komut ara</span>
+              </span>
+              <kbd className="text-[10px] font-mono text-[#7C828D]">Ctrl K</kbd>
             </button>
           </div>
 
-          {/* Right Controls */}
+          {/* Right: DataAIT Tiered CTA Cluster (Orange text -> Gold pill -> Charcoal pill) */}
           <div className="flex items-center gap-2 flex-shrink-0">
-            {/* Model & API Settings */}
+            <button
+              type="button"
+              onClick={onOpenJarvis}
+              className="h-9 px-2.5 rounded-full text-[#F0651A] hover:bg-[#FCE6D9] text-xs font-semibold flex items-center gap-1.5 transition"
+              title="Jarvis Sesli Asistan"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Jarvis</span>
+            </button>
+
             <button
               id="open-settings-btn"
               type="button"
               onClick={onOpenSettings}
-              className="h-8 px-2.5 rounded-lg bg-[#11151E] hover:bg-[#171c28] border border-white/[0.08] text-slate-300 text-[11px] font-medium flex items-center gap-1.5 transition"
+              className="h-9 px-3.5 rounded-full bg-[#FDC70C] hover:bg-[#F2BA00] text-[#16171B] text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
               title="API Anahtarları & Model Seçimi"
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   aiConfig.engineMode === 'python'
-                    ? 'bg-emerald-400'
+                    ? 'bg-[#146C43]'
                     : hasAnyCloudKey
-                    ? activeInfo.dotClass
-                    : 'bg-slate-500'
+                    ? 'bg-[#16171B]'
+                    : 'bg-[#F0651A]'
                 }`}
               />
-              <span className="hidden md:inline font-mono">{activeInfo.shortName}</span>
-              <Settings className="w-3.5 h-3.5 text-slate-400" />
+              <span className="hidden md:inline font-mono text-[11px]">{activeInfo.shortName}</span>
+              <Settings className="w-3.5 h-3.5" />
             </button>
 
-            {/* Jarvis Voice Button */}
-            <button
-              type="button"
-              onClick={onOpenJarvis}
-              className="w-8 h-8 rounded-lg bg-[#11151E] hover:bg-[#171c28] border border-white/[0.08] text-slate-300 hover:text-sky-300 flex items-center justify-center transition"
-              title="Jarvis Sesli Asistan"
-            >
-              <Mic className="w-3.5 h-3.5" />
-            </button>
-
-            {/* History (accessible anytime when signed in) */}
             {user ? (
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onOpenHistoryModal}
-                  className="hidden sm:flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#11151E] hover:bg-[#171c28] border border-white/[0.08] text-slate-300 text-xs font-medium transition"
+                  className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-[#FAF6EA] hover:bg-[#F2ECDC] border border-[#E6E2D8] text-[#16171B] transition"
                   title="Geçmiş Analizlerim"
                 >
-                  <History className="w-3.5 h-3.5 text-slate-400" />
+                  <History className="w-3.5 h-3.5" />
                 </button>
-                <div className="hidden md:flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs">
-                  <User className="w-3.5 h-3.5 text-sky-400" />
-                  <span className="font-semibold text-slate-200 max-w-[80px] truncate">
-                    {user.name}
-                  </span>
+                <div className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#16171B] text-[#FFF9EC] text-xs font-medium">
+                  <User className="w-3.5 h-3.5 text-[#FDC70C]" />
+                  <span className="max-w-[90px] truncate">{user.name}</span>
                 </div>
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="w-8 h-8 rounded-lg bg-[#11151E] hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 border border-white/[0.08] flex items-center justify-center transition"
+                  className="w-9 h-9 rounded-full bg-white hover:bg-[#FCE6D9] text-[#5F6570] hover:text-[#B84308] border border-[#E6E2D8] flex items-center justify-center transition"
                   title="Çıkış Yap"
                 >
                   <LogOut className="w-3.5 h-3.5" />
@@ -257,24 +278,22 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={onOpenAuthModal}
-                className="h-8 px-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-[#090B10] text-xs font-bold transition flex items-center gap-1.5"
+                className="h-9 px-4 rounded-full bg-[#16171B] hover:bg-[#2A2C34] text-[#FFF9EC] text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap"
               >
                 <User className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Giriş</span>
+                <span className="hidden sm:inline">Giriş Yap</span>
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* TIER 2: Workspace Tabs Bar */}
+      {/* Tier 2: Workspace Navigation Bar */}
       {currentFilename && (
-        <div className="border-t border-white/[0.06] bg-[#0B0E15]/85">
+        <div className="border-t border-[#E6E2D8] bg-[#FFF9EC]/95">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-3">
-            {/* 6 Focused Workspace Tabs */}
-            <nav className="flex items-center gap-0.5 overflow-x-auto scrollbar-none h-full">
+            <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none h-full">
               {TABS.map((tab) => {
-                const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (
                   <button
@@ -282,34 +301,32 @@ export const Navbar: React.FC<NavbarProps> = ({
                     id={`tab-${tab.id}-btn`}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`h-full px-3 text-xs font-semibold flex items-center gap-1.5 border-b-2 transition whitespace-nowrap ${
+                    className={`h-full px-3 text-xs font-semibold border-b-2 transition whitespace-nowrap ${
                       isActive
-                        ? 'border-sky-400 text-white'
-                        : 'border-transparent text-slate-400 hover:text-slate-200'
+                        ? 'border-[#146C43] text-[#146C43]'
+                        : 'border-transparent text-[#5F6570] hover:text-[#16171B]'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-400' : 'text-slate-500'}`} />
-                    <span>{tab.label}</span>
+                    {tab.label}
                   </button>
                 );
               })}
             </nav>
 
-            {/* Dataset Switcher + Export + Reset */}
             <div className="flex items-center gap-2 flex-shrink-0">
               {allDatasets.length > 1 ? (
                 <div className="relative hidden md:block" ref={datasetRef}>
                   <button
                     type="button"
                     onClick={() => setShowDatasetDropdown((v) => !v)}
-                    className="h-7 px-2.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] font-mono text-slate-200 flex items-center gap-1.5"
+                    className="h-7 px-3 rounded-full bg-white hover:bg-[#FAF6EA] border border-[#E6E2D8] text-[11px] font-mono text-[#16171B] flex items-center gap-1.5"
                   >
-                    <FileSpreadsheet className="w-3 h-3 text-emerald-400" />
-                    <span className="max-w-[110px] truncate">{currentFilename}</span>
-                    <ChevronDown className="w-3 h-3 text-slate-400" />
+                    <FileSpreadsheet className="w-3 h-3 text-[#146C43]" />
+                    <span className="max-w-[115px] truncate">{currentFilename}</span>
+                    <ChevronDown className="w-3 h-3 text-[#5F6570]" />
                   </button>
                   {showDatasetDropdown && (
-                    <div className="absolute right-0 mt-1.5 w-60 bg-[#11151E] border border-white/10 rounded-xl shadow-2xl p-1.5 z-50 space-y-0.5">
+                    <div className="absolute right-0 mt-1.5 w-64 bg-white border border-[#E6E2D8] rounded-2xl shadow-lg p-1.5 z-50 space-y-0.5 animate-fadeIn">
                       {allDatasets.map((ds, idx) => (
                         <button
                           key={`${ds.filename}-${idx}`}
@@ -318,14 +335,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                             onSelectDatasetIdx(idx);
                             setShowDatasetDropdown(false);
                           }}
-                          className={`w-full px-2.5 py-2 text-left rounded-lg text-xs flex items-center justify-between transition ${
+                          className={`w-full px-3 py-2 text-left rounded-xl text-xs flex items-center justify-between transition ${
                             idx === activeDatasetIdx
-                              ? 'bg-sky-500/15 text-sky-300 font-semibold'
-                              : 'text-slate-300 hover:bg-white/[0.05]'
+                              ? 'bg-[#E7F5EC] text-[#146C43] font-semibold'
+                              : 'text-[#16171B] hover:bg-[#FAF6EA]'
                           }`}
                         >
                           <span className="truncate">{ds.filename}</span>
-                          <span className="text-[10px] font-mono text-slate-500 ml-2 tabular-nums">
+                          <span className="text-[10px] font-mono text-[#5F6570] ml-2 tabular-nums">
                             {ds.rowCount}×{ds.columnCount}
                           </span>
                         </button>
@@ -334,68 +351,82 @@ export const Navbar: React.FC<NavbarProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="hidden xl:flex items-center gap-1.5 px-2.5 h-7 rounded-md bg-white/[0.03] border border-white/[0.07] text-[11px] font-mono text-slate-400">
-                  <FileSpreadsheet className="w-3 h-3 text-emerald-400" />
-                  <span className="max-w-[130px] truncate text-slate-300">{currentFilename}</span>
-                  <span className="tabular-nums">{rowCount}×{columnCount}</span>
+                <div className="hidden lg:flex items-center gap-1.5 px-3 h-7 rounded-full bg-white border border-[#E6E2D8] text-[11px] font-mono text-[#5F6570]">
+                  <span className="max-w-[130px] truncate text-[#16171B] font-medium">
+                    {currentFilename}
+                  </span>
+                  <span className="tabular-nums text-[#146C43]">
+                    {rowCount}×{columnCount}
+                  </span>
                 </div>
               )}
 
-              {/* Export Dropdown */}
               <div className="relative" ref={exportRef}>
                 <button
                   type="button"
                   onClick={() => setShowExportDropdown((v) => !v)}
-                  className="h-7 px-2.5 rounded-md bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.09] text-slate-200 text-xs font-medium flex items-center gap-1 transition"
+                  className="h-7 px-3 rounded-full border border-[#146C43] text-[#146C43] hover:bg-[#146C43] hover:text-white text-[11px] font-semibold flex items-center gap-1 transition whitespace-nowrap"
                 >
                   <Download className="w-3 h-3" />
                   <span className="hidden sm:inline">Dışa Aktar</span>
-                  <ChevronDown className="w-3 h-3 text-slate-400" />
+                  <ChevronDown className="w-3 h-3" />
                 </button>
                 {showExportDropdown && (
-                  <div className="absolute right-0 mt-1.5 w-52 bg-[#11151E] border border-white/10 rounded-xl shadow-2xl p-1.5 z-50 space-y-0.5 animate-fadeIn">
+                  <div className="absolute right-0 mt-1.5 w-52 bg-white border border-[#E6E2D8] rounded-2xl shadow-lg p-1.5 z-50 space-y-0.5 animate-fadeIn">
                     {onExportPPTX && (
                       <button
                         type="button"
-                        onClick={() => { onExportPPTX(); setShowExportDropdown(false); }}
-                        className="w-full px-3 py-2 text-left text-xs text-amber-300 hover:bg-white/[0.06] rounded-lg flex items-center gap-2 font-medium"
+                        onClick={() => {
+                          onExportPPTX();
+                          setShowExportDropdown(false);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs text-[#16171B] hover:bg-[#FDF3D2] rounded-xl flex items-center gap-2 font-medium"
                       >
-                        <Presentation className="w-3.5 h-3.5" />
+                        <Presentation className="w-3.5 h-3.5 text-[#B88600]" />
                         <span>PowerPoint (.pptx)</span>
                       </button>
                     )}
                     {onExportMarkdown && (
                       <button
                         type="button"
-                        onClick={() => { onExportMarkdown(); setShowExportDropdown(false); }}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-200 hover:bg-white/[0.06] rounded-lg flex items-center gap-2"
+                        onClick={() => {
+                          onExportMarkdown();
+                          setShowExportDropdown(false);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs text-[#16171B] hover:bg-[#FAF6EA] rounded-xl flex items-center gap-2"
                       >
-                        <FileText className="w-3.5 h-3.5 text-sky-400" />
+                        <FileText className="w-3.5 h-3.5 text-[#F0651A]" />
                         <span>Markdown (.md)</span>
                       </button>
                     )}
                     {onExportHTML && (
                       <button
                         type="button"
-                        onClick={() => { onExportHTML(); setShowExportDropdown(false); }}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-200 hover:bg-white/[0.06] rounded-lg flex items-center gap-2"
+                        onClick={() => {
+                          onExportHTML();
+                          setShowExportDropdown(false);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs text-[#16171B] hover:bg-[#E7F5EC] rounded-xl flex items-center gap-2"
                       >
-                        <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                        <Globe className="w-3.5 h-3.5 text-[#146C43]" />
                         <span>HTML Raporu (.html)</span>
                       </button>
                     )}
                     {onExportReport && (
                       <button
                         type="button"
-                        onClick={() => { onExportReport(); setShowExportDropdown(false); }}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-200 hover:bg-white/[0.06] rounded-lg flex items-center gap-2 border-t border-white/[0.08] mt-1 pt-2"
+                        onClick={() => {
+                          onExportReport();
+                          setShowExportDropdown(false);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs text-[#16171B] hover:bg-[#FAF6EA] rounded-xl flex items-center gap-2 border-t border-[#E6E2D8] mt-1 pt-2"
                       >
-                        <Printer className="w-3.5 h-3.5 text-slate-400" />
+                        <Printer className="w-3.5 h-3.5 text-[#5F6570]" />
                         <span>PDF / Yazdır</span>
                       </button>
                     )}
                     {!onExportPPTX && !onExportReport && (
-                      <div className="px-3 py-2 text-[11px] text-slate-500 text-center">
+                      <div className="px-3 py-2 text-[11px] text-[#5F6570] text-center">
                         Rapor hazır olduğunda aktif olur
                       </div>
                     )}
@@ -406,7 +437,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={onReset}
-                className="h-7 px-2.5 rounded-md bg-white/[0.03] hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 border border-white/[0.08] text-xs font-medium flex items-center gap-1 transition"
+                className="h-7 px-3 rounded-full bg-white hover:bg-[#FCE6D9] text-[#5F6570] hover:text-[#B84308] border border-[#E6E2D8] text-[11px] font-medium flex items-center gap-1 transition whitespace-nowrap"
                 title="Yeni Veri Seti Yükle"
               >
                 <RotateCcw className="w-3 h-3" />

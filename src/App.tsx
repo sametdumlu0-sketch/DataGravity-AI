@@ -257,6 +257,7 @@ function MainApp() {
     setReportError(null);
     setChatHistory([]);
     setActiveTab('report');
+    window.scrollTo({ top: 0, behavior: 'auto' });
     generateReport(context, undefined, aiConfig, aiConfig.engineMode === 'python');
   };
 
@@ -268,6 +269,7 @@ function MainApp() {
     setReportError(null);
     setChatHistory([]);
     setActiveTab('report');
+    window.scrollTo({ top: 0, behavior: 'auto' });
     generateReport(contexts[0], undefined, aiConfig, aiConfig.engineMode === 'python');
     if (contexts.length > 1) {
       addToast('success', `${contexts.length} Veri Seti Yüklendi`, 'Görsel Keşif → Knowledge Graph ile ilişkileri inceleyebilirsiniz.');
@@ -408,7 +410,7 @@ function MainApp() {
   ).modelLabel;
 
   return (
-    <div className="min-h-screen bg-[#090B10] text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-[#090B10]">
+    <div className="min-h-screen text-[#16171B] flex flex-col font-sans selection:bg-[#FDC70C] selection:text-[#16171B]">
       <Navbar
         currentFilename={datasetContext?.filename}
         rowCount={datasetContext?.rowCount}
@@ -633,8 +635,35 @@ function MainApp() {
         )}
       </main>
 
-      <footer className="py-4 border-t border-white/[0.06] bg-[#090B10] text-center text-[11px] text-slate-500 font-mono">
-        DataGravity AI v3.0 · Gemini 4 Carbon · Claude 5 (Fable 5.2 / Opus 5.6) · Python ML
+      <footer className="mt-10 bg-[#16171B] text-[#B7BBC4] border-t border-[#262830]">
+        <div className="tri-divider opacity-90" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded-full bg-[#FDC70C] inline-flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" aria-hidden="true">
+                <path
+                  d="M6 17v-5m6 5V7m6 10v-3"
+                  stroke="#146C43"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+            <span className="font-display font-bold text-[#FFF9EC]">DataGravity AI</span>
+            <span className="font-mono text-[11px] text-[#7C828D]">v3.0</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-4 font-mono text-[11px]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FDC70C]" /> Gemini 4 Carbon
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#F0651A]" /> Claude 5 Fable / Opus
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#34C38F]" /> Python ML
+            </span>
+          </div>
+        </div>
       </footer>
     </div>
   );

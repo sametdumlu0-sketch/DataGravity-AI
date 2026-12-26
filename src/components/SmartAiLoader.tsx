@@ -13,10 +13,10 @@ export const SmartAiLoader: React.FC<SmartAiLoaderProps> = ({
   modelLabel = 'DataGravity AI',
 }) => {
   const steps = [
-    `1/4 Veri şeması ve eksik hücreler taranıyor...`,
+    '1/4 Veri şeması ve eksik hücreler taranıyor...',
     `2/4 ${modelLabel} istatistiksel kalıpları inceliyor...`,
-    `3/4 Korelasyon ve anomali sinyalleri çıkarılıyor...`,
-    `4/4 Rapor ve öneriler sentezleniyor...`,
+    '3/4 Korelasyon ve anomali sinyalleri çıkarılıyor...',
+    '4/4 Rapor ve öneriler sentezleniyor...',
   ];
 
   const [stepIdx, setStepIdx] = useState(0);
@@ -32,24 +32,24 @@ export const SmartAiLoader: React.FC<SmartAiLoaderProps> = ({
 
   return (
     <div className="surface-card rounded-2xl p-8 sm:p-10 text-center space-y-5 max-w-lg mx-auto">
-      <div className="w-12 h-12 mx-auto rounded-xl bg-sky-500/12 border border-sky-500/25 flex items-center justify-center text-sky-400">
-        <Loader2 className="w-6 h-6 animate-spin" />
+      <div className="w-11 h-11 mx-auto rounded-full bg-[#FDF3D2] border border-[#F3D878] flex items-center justify-center text-[#16171B]">
+        <Loader2 className="w-5 h-5 animate-spin text-[#146C43]" />
       </div>
 
       <div className="space-y-1">
-        <h3 className="text-base font-bold text-slate-100">{title}</h3>
-        <p className="text-xs text-slate-400">
+        <h3 className="font-display text-lg font-bold text-[#16171B]">{title}</h3>
+        <p className="text-xs text-[#5F6570]">
           {subtitle || `${modelLabel} veri kümenizi değerlendiriyor`}
         </p>
       </div>
 
       <div className="space-y-2.5">
-        <div className="px-3.5 py-2.5 rounded-lg bg-[#0B0E15] border border-white/[0.07] text-xs font-mono text-sky-300 truncate">
+        <div className="px-4 py-2.5 rounded-full bg-[#FAF6EA] border border-[#E6E2D8] text-xs font-mono text-[#146C43] truncate">
           {steps[stepIdx]}
         </div>
-        <div className="w-full h-1.5 bg-[#0B0E15] rounded-full overflow-hidden">
+        <div className="w-full h-1.5 bg-[#FAF6EA] rounded-full overflow-hidden border border-[#E6E2D8]">
           <div
-            className="h-full bg-sky-500 rounded-full transition-all duration-500"
+            className="h-full bg-[#146C43] rounded-full transition-all duration-500"
             style={{ width: `${progress}%` }}
           />
         </div>

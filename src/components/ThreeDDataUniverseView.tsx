@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Globe, RotateCcw, AlertTriangle, Box, Move } from 'lucide-react';
+import { RotateCcw, AlertTriangle, Box, Move } from 'lucide-react';
 import { DatasetAnalysisContext } from '../types/data';
 
 interface ThreeDDataUniverseViewProps {
@@ -102,7 +102,7 @@ export const ThreeDDataUniverseView: React.FC<ThreeDDataUniverseViewProps> = ({ 
     const height = container.clientHeight || 420;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#090B10');
+    scene.background = new THREE.Color('#16171B');
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(28, 22, 36);
@@ -119,17 +119,17 @@ export const ThreeDDataUniverseView: React.FC<ThreeDDataUniverseViewProps> = ({ 
     controls.autoRotateSpeed = 0.9;
     controlsRef.current = controls;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const ptLight = new THREE.PointLight(0x0ea5e9, 2, 120);
+    scene.add(new THREE.AmbientLight(0xfff9ec, 0.9));
+    const ptLight = new THREE.PointLight(0xfdc70c, 1.8, 120);
     ptLight.position.set(20, 22, 18);
     scene.add(ptLight);
 
-    const gridHelper = new THREE.GridHelper(36, 18, 0x0ea5e9, 0x1e293b);
+    const gridHelper = new THREE.GridHelper(36, 18, 0x34c38f, 0x2c2f38);
     gridHelper.position.y = -10;
     scene.add(gridHelper);
 
     const boxGeo = new THREE.BoxGeometry(20, 20, 20);
-    const boxMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.45 });
+    const boxMat = new THREE.LineBasicMaterial({ color: 0x454954, transparent: true, opacity: 0.45 });
     scene.add(new THREE.LineSegments(new THREE.WireframeGeometry(boxGeo), boxMat));
 
     const nodesGroup = new THREE.Group();
@@ -140,18 +140,18 @@ export const ThreeDDataUniverseView: React.FC<ThreeDDataUniverseViewProps> = ({ 
     const normalGeo = new THREE.SphereGeometry(0.28, 12, 12);
     const outlierGeo = new THREE.SphereGeometry(0.45, 14, 14);
     const normalMat = new THREE.MeshStandardMaterial({
-      color: 0x0ea5e9,
-      emissive: 0x0369a1,
-      emissiveIntensity: 0.35,
-      roughness: 0.25,
-      metalness: 0.7,
+      color: 0x34c38f,
+      emissive: 0x146c43,
+      emissiveIntensity: 0.3,
+      roughness: 0.3,
+      metalness: 0.4,
     });
     const outlierMat = new THREE.MeshStandardMaterial({
-      color: 0xf43f5e,
-      emissive: 0x9f1239,
-      emissiveIntensity: 0.6,
-      roughness: 0.2,
-      metalness: 0.6,
+      color: 0xf0651a,
+      emissive: 0x9a3412,
+      emissiveIntensity: 0.55,
+      roughness: 0.25,
+      metalness: 0.4,
     });
 
     sampledRows.forEach((row, idx) => {
@@ -164,7 +164,10 @@ export const ThreeDDataUniverseView: React.FC<ThreeDDataUniverseViewProps> = ({ 
         Math.abs(vy - stats.y.mean) > 2 * stats.y.std ||
         Math.abs(vz - stats.z.mean) > 2 * stats.z.std;
 
-      const mesh = new THREE.Mesh(isOutlier ? outlierGeo : normalGeo, isOutlier ? outlierMat : normalMat);
+      const mesh = new THREE.Mesh(
+        isOutlier ? outlierGeo : normalGeo,
+        isOutlier ? outlierMat : normalMat
+      );
       mesh.position.set(norm(vx, stats.x), norm(vy, stats.y), norm(vz, stats.z));
       mesh.userData = { index: idx, vx, vy, vz, isOutlier };
       nodesGroup.add(mesh);
@@ -233,7 +236,7 @@ export const ThreeDDataUniverseView: React.FC<ThreeDDataUniverseViewProps> = ({ 
 
   if (numericCols.length === 0) {
     return (
-      <div className="surface-card rounded-2xl p-6 text-center text-xs text-slate-400">
+      <div className="surface-card rounded-2xl p-6 text-center text-xs text-[#5F6570]">
         3D Veri Evreni için en az 1 sayısal sütun gereklidir.
       </div>
     );
@@ -241,33 +244,33 @@ export const ThreeDDataUniverseView: React.FC<ThreeDDataUniverseViewProps> = ({ 
 
   return (
     <div className="surface-card rounded-2xl p-6 space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-sky-500/12 border border-sky-500/25 text-sky-400">
-            <Globe className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-slate-100">3D Veri Evreni (WebGL)</h3>
-            <p className="text-xs text-slate-400">
-              {context.allData.length > 500
-                ? 'Performans için örneklenmiş 500 nokta gösteriliyor. '
-                : ''}
-              Aykırı gözlemler (2σ dışı) kırmızı kürelerle vurgulanır.
-            </p>
-          </div>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#7D5E00] font-semibold block">
+            3B UZAY · WEBGL
+          </span>
+          <h3 className="font-display text-xl font-bold text-[#16171B] mt-0.5">
+            3D Veri Evreni
+          </h3>
+          <p className="text-xs text-[#5F6570]">
+            {context.allData.length > 500
+              ? 'Performans için örneklenmiş 500 nokta gösteriliyor. '
+              : ''}
+            Normal gözlemler yeşil, aykırı değerler (2σ dışı) turuncu kürelerle vurgulanır.
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/12 border border-rose-500/25 text-rose-300 text-xs font-mono font-semibold tabular-nums">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FCE6D9] border border-[#F6C3A6] text-[#B84308] text-xs font-mono font-semibold tabular-nums">
             <AlertTriangle className="w-3.5 h-3.5" /> {outlierCount} aykırı
           </span>
           <button
             type="button"
             onClick={() => setAutoRotate((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold border transition ${
               autoRotate
-                ? 'bg-sky-500/15 border-sky-500/35 text-sky-300'
-                : 'bg-[#0B0E15] border-white/[0.08] text-slate-400'
+                ? 'bg-[#16171B] border-[#16171B] text-[#FFF9EC]'
+                : 'bg-[#FAF6EA] border-[#E6E2D8] text-[#5F6570]'
             }`}
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -276,53 +279,66 @@ export const ThreeDDataUniverseView: React.FC<ThreeDDataUniverseViewProps> = ({ 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#0B0E15] p-3 rounded-xl border border-white/[0.07]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#FAF6EA] p-3.5 rounded-2xl border border-[#E6E2D8]">
         {[
-          ['X Ekseni', xCol, setXCol, 'text-sky-400'],
-          ['Y Ekseni', yCol, setYCol, 'text-emerald-400'],
-          ['Z Ekseni', zCol, setZCol, 'text-amber-400'],
+          ['X Ekseni', xCol, setXCol, 'text-[#7D5E00]'],
+          ['Y Ekseni', yCol, setYCol, 'text-[#146C43]'],
+          ['Z Ekseni', zCol, setZCol, 'text-[#B84308]'],
         ].map(([label, val, setter, color]) => (
           <div key={label as string}>
-            <label className={`text-[10px] font-mono uppercase font-bold mb-1 flex items-center gap-1 ${color as string}`}>
+            <label
+              className={`text-[10px] font-mono uppercase font-semibold mb-1 flex items-center gap-1 ${color as string}`}
+            >
               <Box className="w-3 h-3" /> {label as string}
             </label>
             <select
               value={val as string}
               onChange={(e) => (setter as (v: string) => void)(e.target.value)}
-              className="w-full bg-[#11151E] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
+              className="w-full bg-white border border-[#E6E2D8] rounded-full px-3 py-1.5 text-xs text-[#16171B] focus:outline-none focus:border-[#146C43]"
             >
               {numericCols.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
             </select>
           </div>
         ))}
       </div>
 
-      <div className="relative w-full h-[420px] bg-[#090B10] rounded-xl border border-white/[0.08] overflow-hidden">
+      <div className="relative w-full h-[420px] bg-[#16171B] rounded-2xl border border-[#262830] overflow-hidden">
         <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
-        <div className="absolute top-3 left-3 pointer-events-none bg-[#11151E]/90 border border-white/[0.08] px-2.5 py-1 rounded-lg text-[10px] text-slate-400 flex items-center gap-1.5">
-          <Move className="w-3 h-3 text-sky-400" />
+        <div className="absolute top-3 left-3 pointer-events-none bg-[#202229]/90 border border-white/10 px-3 py-1 rounded-full text-[10px] font-mono text-[#D6D9E0] flex items-center gap-1.5">
+          <Move className="w-3 h-3 text-[#FDC70C]" />
           <span>Sol Tık: Döndür · Sağ Tık: Kaydır · Scroll: Yakınlaş</span>
         </div>
 
         {hoveredPoint && (
           <div
-            className="absolute z-20 pointer-events-none p-3 rounded-xl bg-[#11151E]/95 border border-white/15 shadow-xl text-[11px] font-mono w-56 space-y-1.5"
+            className="absolute z-20 pointer-events-none p-3 rounded-xl bg-[#202229]/95 border border-white/15 shadow-xl text-[11px] font-mono w-56 space-y-1.5"
             style={{
               left: Math.min(hoveredPoint.screenX + 14, (mountRef.current?.clientWidth || 700) - 235),
               top: Math.min(hoveredPoint.screenY + 14, (mountRef.current?.clientHeight || 420) - 130),
             }}
           >
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-1">
-              <span className="font-bold text-white">Kayıt #{hoveredPoint.index + 1}</span>
-              <span className={hoveredPoint.isOutlier ? 'text-rose-400' : 'text-sky-400'}>
+            <div className="flex items-center justify-between border-b border-white/10 pb-1">
+              <span className="font-bold text-[#FFF9EC]">Kayıt #{hoveredPoint.index + 1}</span>
+              <span className={hoveredPoint.isOutlier ? 'text-[#F0651A]' : 'text-[#34C38F]'}>
                 {hoveredPoint.isOutlier ? 'Aykırı' : 'Normal'}
               </span>
             </div>
-            <div className="flex justify-between text-sky-300"><span>X:</span><span>{hoveredPoint.xVal}</span></div>
-            <div className="flex justify-between text-emerald-300"><span>Y:</span><span>{hoveredPoint.yVal}</span></div>
-            <div className="flex justify-between text-amber-300"><span>Z:</span><span>{hoveredPoint.zVal}</span></div>
+            <div className="flex justify-between text-[#FDC70C]">
+              <span>X:</span>
+              <span>{hoveredPoint.xVal}</span>
+            </div>
+            <div className="flex justify-between text-[#34C38F]">
+              <span>Y:</span>
+              <span>{hoveredPoint.yVal}</span>
+            </div>
+            <div className="flex justify-between text-[#F79A63]">
+              <span>Z:</span>
+              <span>{hoveredPoint.zVal}</span>
+            </div>
           </div>
         )}
       </div>

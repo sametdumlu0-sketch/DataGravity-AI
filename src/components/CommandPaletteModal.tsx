@@ -6,7 +6,6 @@ import {
   Globe,
   Sparkles,
   Stethoscope,
-  FlaskConical,
   MessageSquare,
   Upload,
   ArrowRight,
@@ -90,31 +89,37 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-[#16171B]/55 backdrop-blur-sm animate-fadeIn"
       onClick={onClose}
     >
       <div
-        className="bg-[#11151E] border border-white/10 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden"
+        className="bg-white border border-[#E6E2D8] rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-3.5 border-b border-white/[0.08] flex items-center gap-2.5 bg-[#0B0E15]">
-          <Search className="w-4 h-4 text-sky-400" />
+        <div className="p-4 border-b border-[#E6E2D8] flex items-center gap-2.5 bg-[#FAF6EA]">
+          <Search className="w-4 h-4 text-[#146C43]" />
           <input
             type="text"
             autoFocus
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Sekme, motor veya komut ara..."
-            className="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
+            className="w-full bg-transparent text-xs text-[#16171B] placeholder-[#7C828D] focus:outline-none"
           />
-          <button type="button" onClick={onClose} className="p-1 rounded-md text-slate-400 hover:text-white">
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-full text-[#5F6570] hover:text-[#16171B] hover:bg-white"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="p-2 max-h-80 overflow-y-auto space-y-0.5">
           {filtered.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500">Eşleşen komut bulunamadı.</div>
+            <div className="p-8 text-center text-xs text-[#5F6570]">
+              Eşleşen komut bulunamadı.
+            </div>
           ) : (
             filtered.map((cmd) => {
               const Icon = cmd.icon;
@@ -123,31 +128,29 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   key={cmd.id}
                   type="button"
                   onClick={cmd.action}
-                  className="w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between hover:bg-white/[0.05] transition group"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between hover:bg-[#FAF6EA] transition group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 group-hover:text-sky-400">
-                      <Icon className="w-3.5 h-3.5" />
-                    </div>
+                    <Icon className="w-4 h-4 text-[#5F6570] group-hover:text-[#146C43]" />
                     <div>
-                      <span className="text-xs font-semibold text-slate-200 block">{cmd.title}</span>
-                      <span className="text-[10px] text-slate-500">{cmd.category}</span>
+                      <span className="text-xs font-semibold text-[#16171B] block">{cmd.title}</span>
+                      <span className="text-[10px] font-mono text-[#7C828D]">{cmd.category}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {cmd.badge && (
-                      <span className="px-1.5 py-0.5 rounded bg-white/[0.05] text-[10px] font-mono text-slate-400">
+                      <span className="px-2 py-0.5 rounded-full bg-[#FAF6EA] border border-[#E6E2D8] text-[10px] font-mono text-[#5F6570]">
                         {cmd.badge}
                       </span>
                     )}
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-600 group-hover:text-sky-400" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#7C828D] group-hover:text-[#16171B]" />
                   </div>
                 </button>
               );
             })
           )}
         </div>
-        <div className="px-4 py-2 border-t border-white/[0.07] bg-[#0B0E15] flex justify-between text-[10px] font-mono text-slate-500">
+        <div className="px-4 py-2.5 border-t border-[#E6E2D8] bg-[#FAF6EA] flex justify-between text-[10px] font-mono text-[#5F6570]">
           <span>DataGravity Command Palette</span>
           <span>ESC kapat</span>
         </div>

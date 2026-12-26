@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Grid3X3, MessageSquare, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { MessageSquare, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { DatasetAnalysisContext } from '../types/data';
 
 interface CorrelationHeatmapProps {
@@ -35,20 +35,20 @@ function pearsonCorrelation(xs: number[], ys: number[]): number {
 
 function getCellStyle(r: number, isDiag: boolean): { backgroundColor: string; color: string } {
   if (isDiag) {
-    return { backgroundColor: 'rgba(255,255,255,0.06)', color: '#94a3b8' };
+    return { backgroundColor: '#FAF6EA', color: '#7C828D' };
   }
   const abs = Math.abs(r);
   if (r >= 0) {
-    const alpha = Math.min(0.75, 0.08 + abs * 0.65);
+    const alpha = Math.min(0.92, 0.08 + abs * 0.84);
     return {
-      backgroundColor: `rgba(16, 185, 129, ${alpha.toFixed(2)})`,
-      color: abs > 0.45 ? '#ecfdf5' : '#cbd5e1',
+      backgroundColor: `rgba(20, 108, 67, ${alpha.toFixed(2)})`,
+      color: abs > 0.62 ? '#FFF9EC' : '#16171B',
     };
   }
-  const alpha = Math.min(0.75, 0.08 + abs * 0.65);
+  const alpha = Math.min(0.92, 0.08 + abs * 0.84);
   return {
-    backgroundColor: `rgba(244, 63, 94, ${alpha.toFixed(2)})`,
-    color: abs > 0.45 ? '#fff1f2' : '#cbd5e1',
+    backgroundColor: `rgba(240, 101, 26, ${alpha.toFixed(2)})`,
+    color: abs > 0.62 ? '#FFF9EC' : '#16171B',
   };
 }
 
@@ -87,7 +87,12 @@ export const CorrelationHeatmap: React.FC<CorrelationHeatmapProps> = ({
         for (let k = 0; k < rows.length; k++) {
           const vx = Number(String(rows[k][numericCols[i]] ?? '').replace(',', '.'));
           const vy = Number(String(rows[k][numericCols[j]] ?? '').replace(',', '.'));
-          if (!isNaN(vx) && !isNaN(vy) && rows[k][numericCols[i]] !== '' && rows[k][numericCols[j]] !== '') {
+          if (
+            !isNaN(vx) &&
+            !isNaN(vy) &&
+            rows[k][numericCols[i]] !== '' &&
+            rows[k][numericCols[j]] !== ''
+          ) {
             xs.push(vx);
             ys.push(vy);
           }
@@ -122,27 +127,27 @@ export const CorrelationHeatmap: React.FC<CorrelationHeatmapProps> = ({
   return (
     <div className="surface-card rounded-2xl p-6 space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/25 text-emerald-400">
-            <Grid3X3 className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-slate-100">Korelasyon Matrisi (Pearson)</h3>
-            <p className="text-xs text-slate-400">
-              İstemci tarafında anlık hesaplanır — hücreye tıklayarak detay inceleyin veya AI danışmana sorun.
-            </p>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#146C43] font-semibold block">
+            KORELASYON MATRİSİ · PEARSON
+          </span>
+          <h3 className="font-display text-xl font-bold text-[#16171B] mt-0.5">
+            Değişkenler arası doğrusal ilişkiler
+          </h3>
+          <p className="text-xs text-[#5F6570] mt-0.5">
+            İstemci tarafında anlık hesaplanır — hücreye tıklayarak detay inceleyin veya danışmana sorun.
+          </p>
         </div>
 
         {/* Legend */}
-        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-[#5F6570]">
           <span>-1.0</span>
           <div
-            className="w-28 h-2.5 rounded-full border border-white/10"
+            className="w-28 h-2.5 rounded-full border border-[#E6E2D8]"
             style={{
               background:
-                'linear-gradient(90deg, rgba(244,63,94,0.8) 0%, rgba(17,21,30,1) 50%, rgba(16,185,129,0.8) 100%)',
+                'linear-gradient(90deg, #F0651A 0%, #FAF6EA 50%, #146C43 100%)',
             }}
           />
           <span>+1.0</span>
@@ -162,24 +167,28 @@ export const CorrelationHeatmap: React.FC<CorrelationHeatmapProps> = ({
                   j: numericCols.indexOf(pair.b),
                 })
               }
-              className="p-3 rounded-xl bg-[#0B0E15] border border-white/[0.07] hover:border-white/20 text-left transition flex items-center justify-between gap-2"
+              className="p-3.5 rounded-2xl bg-[#FAF6EA] border border-[#E6E2D8] hover:border-[#16171B] text-left transition flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
-                <span className="text-xs font-semibold text-slate-200 block truncate">
+                <span className="text-xs font-semibold text-[#16171B] block truncate">
                   {pair.a} ↔ {pair.b}
                 </span>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#5F6570]">
                   {describeStrength(pair.r)} {pair.r >= 0 ? 'pozitif' : 'negatif'}
                 </span>
               </div>
               <span
-                className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-lg font-mono text-xs font-bold tabular-nums flex-shrink-0 ${
+                className={`inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full font-mono text-xs font-bold tabular-nums flex-shrink-0 ${
                   pair.r >= 0
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-rose-500/15 text-rose-300'
+                    ? 'bg-[#E7F5EC] text-[#146C43]'
+                    : 'bg-[#FCE6D9] text-[#B84308]'
                 }`}
               >
-                {pair.r >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                {pair.r >= 0 ? (
+                  <ArrowUpRight className="w-3 h-3" />
+                ) : (
+                  <ArrowDownRight className="w-3 h-3" />
+                )}
                 {pair.r > 0 ? `+${pair.r.toFixed(2)}` : pair.r.toFixed(2)}
               </span>
             </button>
@@ -192,11 +201,13 @@ export const CorrelationHeatmap: React.FC<CorrelationHeatmapProps> = ({
         <table className="w-full border-separate border-spacing-1 text-xs">
           <thead>
             <tr>
-              <th className="w-32 text-left text-[10px] font-mono text-slate-500 pr-2">Değişken</th>
+              <th className="w-32 text-left text-[10px] font-mono uppercase text-[#7C828D] pr-2">
+                Değişken
+              </th>
               {numericCols.map((col) => (
                 <th
                   key={col}
-                  className="text-[10px] font-mono font-medium text-slate-400 pb-1.5 px-1 max-w-[90px] truncate"
+                  className="text-[10px] font-mono font-medium text-[#5F6570] pb-1.5 px-1 max-w-[90px] truncate"
                   title={col}
                 >
                   {col.length > 10 ? `${col.slice(0, 9)}…` : col}
@@ -208,7 +219,7 @@ export const CorrelationHeatmap: React.FC<CorrelationHeatmapProps> = ({
             {numericCols.map((rowCol, i) => (
               <tr key={rowCol}>
                 <td
-                  className="text-[11px] font-mono font-semibold text-slate-300 pr-2 whitespace-nowrap max-w-[140px] truncate"
+                  className="text-[11px] font-mono font-semibold text-[#16171B] pr-2 whitespace-nowrap max-w-[140px] truncate"
                   title={rowCol}
                 >
                   {rowCol}
@@ -225,8 +236,10 @@ export const CorrelationHeatmap: React.FC<CorrelationHeatmapProps> = ({
                         onClick={() => setSelectedCell({ i, j })}
                         style={style}
                         title={`${rowCol} ↔ ${colCol}: r = ${r.toFixed(2)}`}
-                        className={`w-full h-10 rounded-lg font-mono text-[11px] font-semibold tabular-nums transition ${
-                          isSelected ? 'ring-2 ring-sky-400' : 'hover:ring-1 hover:ring-white/30'
+                        className={`w-full h-10 rounded-lg font-mono text-[11px] font-semibold tabular-nums transition border ${
+                          isSelected
+                            ? 'ring-2 ring-[#16171B] border-[#16171B]'
+                            : 'border-[#E6E2D8]/50 hover:border-[#16171B]/40'
                         }`}
                       >
                         {isDiag ? '1.00' : r.toFixed(2)}
@@ -242,24 +255,25 @@ export const CorrelationHeatmap: React.FC<CorrelationHeatmapProps> = ({
 
       {/* Selected Cell Inspector */}
       {activePair && (
-        <div className="p-4 rounded-xl bg-[#0B0E15] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[#FAF6EA] border border-[#E6E2D8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs space-y-1">
-            <div className="flex items-center gap-2 font-semibold text-slate-100">
+            <div className="flex items-center gap-2 font-semibold text-[#16171B]">
               <span>
                 {activePair.a} ↔ {activePair.b}
               </span>
               <span
-                className={`px-2 py-0.5 rounded font-mono text-[11px] tabular-nums ${
+                className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] tabular-nums ${
                   activePair.r >= 0
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-rose-500/15 text-rose-300'
+                    ? 'bg-[#E7F5EC] text-[#146C43]'
+                    : 'bg-[#FCE6D9] text-[#B84308]'
                 }`}
               >
                 r = {activePair.r.toFixed(2)}
               </span>
             </div>
-            <p className="text-slate-400">
-              {describeStrength(activePair.r)} {activePair.r >= 0 ? 'pozitif (aynı yönlü)' : 'negatif (ters yönlü)'} doğrusal ilişki tespit edildi.
+            <p className="text-[#5F6570]">
+              {describeStrength(activePair.r)}{' '}
+              {activePair.r >= 0 ? 'pozitif (aynı yönlü)' : 'negatif (ters yönlü)'} doğrusal ilişki tespit edildi.
             </p>
           </div>
 
@@ -271,10 +285,10 @@ export const CorrelationHeatmap: React.FC<CorrelationHeatmapProps> = ({
                   `${activePair.a} ile ${activePair.b} arasındaki ${activePair.r.toFixed(2)} korelasyonun iş açısından anlamı nedir ve bu ilişkiden nasıl faydalanabiliriz?`
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[#146C43] text-[#146C43] hover:bg-[#146C43] hover:text-white transition whitespace-nowrap"
             >
               <MessageSquare className="w-3.5 h-3.5" />
-              <span>Danışmana Bu İlişkiyi Sor →</span>
+              <span>Danışmana Sor →</span>
             </button>
           )}
         </div>

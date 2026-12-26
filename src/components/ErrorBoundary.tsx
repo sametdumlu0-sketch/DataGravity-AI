@@ -35,23 +35,23 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6 font-sans">
-          <div className="max-w-lg w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
-            <div className="w-16 h-16 bg-rose-500/10 border border-rose-500/20 rounded-2xl flex items-center justify-center text-rose-400 mx-auto shadow-inner">
-              <ShieldAlert className="w-9 h-9" />
+        <div className="min-h-screen bg-[#FFF9EC] text-[#16171B] flex items-center justify-center p-6 font-sans">
+          <div className="max-w-lg w-full bg-white border border-[#E6E2D8] rounded-3xl p-8 shadow-xl space-y-6 text-center">
+            <div className="w-14 h-14 bg-[#FCE6D9] border border-[#F6C3A6] rounded-full flex items-center justify-center text-[#B84308] mx-auto">
+              <ShieldAlert className="w-7 h-7" />
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-xl font-extrabold text-slate-100">
+              <h2 className="font-display text-xl font-bold text-[#16171B]">
                 Arayüzde Bir Hata Oluştu
               </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Yapay zeka analiz paneli beklenmeyen bir hatayla karşılaştı ancak uygulamanız güvenle korumaya alındı.
+              <p className="text-xs text-[#5F6570] leading-relaxed">
+                Analiz paneli beklenmeyen bir hatayla karşılaştı ancak uygulamanız güvenle korumaya alındı.
               </p>
             </div>
 
             {this.state.error && (
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800/80 text-left text-xs font-mono text-rose-300 overflow-x-auto max-h-36">
+              <div className="p-4 rounded-xl bg-[#16171B] text-left text-xs font-mono text-[#F79A63] overflow-x-auto max-h-36">
                 <code>{this.state.error.toString()}</code>
               </div>
             )}
@@ -59,9 +59,9 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleReset}
-              className="w-full px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-xs shadow-lg shadow-indigo-500/20 transition flex items-center justify-center space-x-2"
+              className="w-full px-5 py-3 rounded-full bg-[#16171B] hover:bg-[#2A2C34] text-[#FFF9EC] font-semibold text-xs transition flex items-center justify-center space-x-2"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-4 h-4 text-[#FDC70C]" />
               <span>Uygulamayı Sıfırla ve Yeniden Başlat</span>
             </button>
           </div>

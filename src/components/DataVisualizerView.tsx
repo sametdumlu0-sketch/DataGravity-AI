@@ -17,10 +17,7 @@ import {
   Legend,
 } from 'recharts';
 import {
-  BarChart3,
   PieChart as PieIcon,
-  Sliders,
-  TrendingUp,
   Sparkles,
   RefreshCw,
   Lightbulb,
@@ -48,14 +45,15 @@ interface DataVisualizerViewProps {
   onAskQuestion: (question: string) => void;
 }
 
-const COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#38bdf8', '#f43f5e', '#14b8a6', '#eab308', '#64748b'];
+const COLORS = ['#146C43', '#F0651A', '#FDC70C', '#16171B', '#2E8B63', '#D97706', '#5F6570', '#B84308'];
 
 const tooltipStyle = {
-  backgroundColor: '#11151E',
-  borderColor: 'rgba(255,255,255,0.12)',
-  borderRadius: '8px',
-  color: '#f1f5f9',
+  backgroundColor: '#16171B',
+  borderColor: '#2C2F38',
+  borderRadius: '10px',
+  color: '#FFF9EC',
   fontSize: '12px',
+  fontFamily: 'IBM Plex Mono, monospace',
 };
 
 export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
@@ -68,7 +66,11 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
   const categoricalCols = context.categoricalStats.map((s) => s.columnName);
   const numericCols = context.numericStats.map((s) => s.columnName);
 
-  const [selectedCategoryCol, setSelectedCategoryCol] = useState(categoricalCols[0] || '');
+  const defaultCategoricalCol =
+    context.categoricalStats.find((s) => s.unique >= 2 && s.unique <= 15)?.columnName ||
+    categoricalCols[0] ||
+    '';
+  const [selectedCategoryCol, setSelectedCategoryCol] = useState(defaultCategoricalCol);
   const [selectedNumericCol, setSelectedNumericCol] = useState(numericCols[0] || '');
 
   const [aiRecommendations, setAiRecommendations] = useState<AIChartRecommendation[]>([]);
@@ -103,7 +105,9 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
     }
   };
 
-  const currentCategoryStat = context.categoricalStats.find((s) => s.columnName === selectedCategoryCol);
+  const currentCategoryStat = context.categoricalStats.find(
+    (s) => s.columnName === selectedCategoryCol
+  );
   const categoryChartData =
     currentCategoryStat?.topCategories.map((c) => ({ name: c.value, sayi: c.count })) || [];
 
@@ -138,15 +142,15 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
 
   const renderRecChart = (rec: AIChartRecommendation) => {
     const activeType = typeOverrides[rec.id] || rec.type || 'bar';
-    const mainColor = rec.color || '#0ea5e9';
+    const mainColor = '#146C43';
 
     if (activeType === 'line') {
       return (
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rec.data} margin={{ top: 10, right: 12, left: -10, bottom: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-            <XAxis dataKey="name" stroke="#64748b" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" />
-            <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E6E2D8" />
+            <XAxis dataKey="name" stroke="#5F6570" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" />
+            <YAxis stroke="#5F6570" tick={{ fontSize: 10 }} />
             <Tooltip contentStyle={tooltipStyle} />
             <Line type="monotone" dataKey="value" stroke={mainColor} strokeWidth={2.5} dot={{ r: 3.5, fill: mainColor }} />
           </LineChart>
@@ -161,15 +165,15 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
           <AreaChart data={rec.data} margin={{ top: 10, right: 12, left: -10, bottom: 20 }}>
             <defs>
               <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={mainColor} stopOpacity={0.5} />
-                <stop offset="95%" stopColor={mainColor} stopOpacity={0.02} />
+                <stop offset="5%" stopColor="#146C43" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#146C43" stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-            <XAxis dataKey="name" stroke="#64748b" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" />
-            <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E6E2D8" />
+            <XAxis dataKey="name" stroke="#5F6570" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" />
+            <YAxis stroke="#5F6570" tick={{ fontSize: 10 }} />
             <Tooltip contentStyle={tooltipStyle} />
-            <Area type="monotone" dataKey="value" stroke={mainColor} fill={`url(#${gradId})`} />
+            <Area type="monotone" dataKey="value" stroke="#146C43" fill={`url(#${gradId})`} />
           </AreaChart>
         </ResponsiveContainer>
       );
@@ -194,7 +198,7 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
               ))}
             </Pie>
             <Tooltip contentStyle={tooltipStyle} />
-            <Legend wrapperStyle={{ fontSize: '11px', color: '#94a3b8' }} />
+            <Legend wrapperStyle={{ fontSize: '11px', color: '#5F6570' }} />
           </PieChart>
         </ResponsiveContainer>
       );
@@ -203,11 +207,11 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
     return (
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rec.data} margin={{ top: 10, right: 12, left: -10, bottom: 20 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-          <XAxis dataKey="name" stroke="#64748b" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" />
-          <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#E6E2D8" />
+          <XAxis dataKey="name" stroke="#5F6570" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" />
+          <YAxis stroke="#5F6570" tick={{ fontSize: 10 }} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Bar dataKey="value" radius={[5, 5, 0, 0]}>
+          <Bar dataKey="value" radius={[6, 6, 0, 0]}>
             {rec.data.map((_, index) => (
               <Cell key={index} fill={COLORS[index % COLORS.length]} />
             ))}
@@ -219,16 +223,21 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* AI Chart Recommender Banner */}
-      <div className="surface-card rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="space-y-1">
+      {/* AI Chart Recommender Header */}
+      <div className="surface-card rounded-2xl p-6 flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold text-white">AI Grafik Asistanı</h2>
-            <span className={`px-2 py-0.5 rounded-md border text-[10px] font-mono ${engineInfo.badgeClass}`}>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#146C43] font-semibold">
+              GÖRSEL KEŞİF · AI GRAFİK ASİSTANI
+            </span>
+            <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-mono ${engineInfo.badgeClass}`}>
               {engineInfo.modelLabel}
             </span>
           </div>
-          <p className="text-xs text-slate-400">
+          <h2 className="font-display text-2xl font-bold text-[#16171B] tracking-tight">
+            Verinizi anında görselleştirin
+          </h2>
+          <p className="text-xs text-[#5F6570]">
             En açıklayıcı çubuk, çizgi, alan ve halka grafiklerini otomatik oluşturun ve türlerini canlı değiştirin.
           </p>
         </div>
@@ -237,15 +246,19 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
           type="button"
           onClick={handleFetchAiRecommendations}
           disabled={isAiLoading}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-[#090B10] font-bold text-xs transition whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#16171B] hover:bg-[#2A2C34] disabled:opacity-50 text-[#FFF9EC] font-semibold text-xs transition whitespace-nowrap"
         >
-          {isAiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+          {isAiLoading ? (
+            <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#FDC70C]" />
+          ) : (
+            <Sparkles className="w-3.5 h-3.5 text-[#FDC70C]" />
+          )}
           <span>{isAiLoading ? 'Hazırlanıyor...' : 'Grafik Önerilerini Getir'}</span>
         </button>
       </div>
 
       {aiError && (
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{aiError}</span>
         </div>
@@ -256,13 +269,13 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
           {aiRecommendations.map((rec) => {
             const activeType = typeOverrides[rec.id] || rec.type || 'bar';
             return (
-              <div key={rec.id} className="surface-card rounded-2xl p-5 space-y-4">
+              <div key={rec.id} className="surface-card rounded-2xl p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-100">{rec.title}</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">{rec.description}</p>
+                    <h3 className="font-display text-sm font-bold text-[#16171B]">{rec.title}</h3>
+                    <p className="text-xs text-[#5F6570] mt-0.5">{rec.description}</p>
                   </div>
-                  <div className="flex items-center gap-0.5 bg-[#0B0E15] p-0.5 rounded-lg border border-white/[0.07]">
+                  <div className="flex items-center gap-0.5 bg-[#FAF6EA] p-1 rounded-full border border-[#E6E2D8]">
                     {([
                       ['bar', BarChart2, 'Çubuk'],
                       ['line', LineIcon, 'Çizgi'],
@@ -274,8 +287,10 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
                         type="button"
                         title={title}
                         onClick={() => setTypeOverrides((p) => ({ ...p, [rec.id]: t }))}
-                        className={`p-1.5 rounded-md transition ${
-                          activeType === t ? 'bg-sky-500/20 text-sky-300' : 'text-slate-500 hover:text-slate-300'
+                        className={`p-1.5 rounded-full transition ${
+                          activeType === t
+                            ? 'bg-[#16171B] text-[#FFF9EC]'
+                            : 'text-[#5F6570] hover:text-[#16171B]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -285,8 +300,8 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
                 </div>
 
                 {rec.reasoning && (
-                  <div className="p-2.5 rounded-lg bg-[#0B0E15] border border-white/[0.06] text-[11px] text-slate-300 flex items-start gap-2">
-                    <Lightbulb className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-xl bg-[#FDF3D2]/65 border border-[#F3D878] text-[11px] text-[#5F4B08] flex items-start gap-2">
+                    <Lightbulb className="w-3.5 h-3.5 text-[#B88600] flex-shrink-0 mt-0.5" />
                     <span>{rec.reasoning}</span>
                   </div>
                 )}
@@ -304,16 +319,20 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
       {/* Manual Exploration */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {categoricalCols.length > 0 && (
-          <div className="surface-card rounded-2xl p-5 space-y-4">
+          <div className="surface-card rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-sky-400" />
-                <h3 className="text-sm font-bold text-slate-100">Kategorik Dağılım</h3>
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#B84308] block">
+                  DAĞILIM
+                </span>
+                <h3 className="font-display text-base font-bold text-[#16171B]">
+                  Kategorik Dağılım
+                </h3>
               </div>
               <select
                 value={selectedCategoryCol}
                 onChange={(e) => setSelectedCategoryCol(e.target.value)}
-                className="bg-[#0B0E15] border border-white/10 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-500"
+                className="bg-[#FAF6EA] border border-[#E6E2D8] text-[#16171B] text-xs rounded-full px-3.5 py-1.5 focus:outline-none focus:border-[#146C43]"
               >
                 {categoricalCols.map((col) => (
                   <option key={col} value={col}>{col}</option>
@@ -323,11 +342,11 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={categoryChartData} margin={{ top: 10, right: 10, left: -15, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                  <XAxis dataKey="name" stroke="#64748b" tick={{ fontSize: 10 }} angle={-18} textAnchor="end" />
-                  <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6E2D8" />
+                  <XAxis dataKey="name" stroke="#5F6570" tick={{ fontSize: 10 }} angle={-18} textAnchor="end" />
+                  <YAxis stroke="#5F6570" tick={{ fontSize: 10 }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="sayi" radius={[5, 5, 0, 0]}>
+                  <Bar dataKey="sayi" radius={[6, 6, 0, 0]}>
                     {categoryChartData.map((_, i) => (
                       <Cell key={i} fill={COLORS[i % COLORS.length]} />
                     ))}
@@ -339,16 +358,20 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
         )}
 
         {numericCols.length > 0 && (
-          <div className="surface-card rounded-2xl p-5 space-y-4">
+          <div className="surface-card rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-sm font-bold text-slate-100">Sayısal Histogram</h3>
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#146C43] block">
+                  FREKANS
+                </span>
+                <h3 className="font-display text-base font-bold text-[#16171B]">
+                  Sayısal Histogram
+                </h3>
               </div>
               <select
                 value={selectedNumericCol}
                 onChange={(e) => setSelectedNumericCol(e.target.value)}
-                className="bg-[#0B0E15] border border-white/10 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-emerald-500"
+                className="bg-[#FAF6EA] border border-[#E6E2D8] text-[#16171B] text-xs rounded-full px-3.5 py-1.5 focus:outline-none focus:border-[#146C43]"
               >
                 {numericCols.map((col) => (
                   <option key={col} value={col}>{col}</option>
@@ -358,11 +381,11 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={numericBinsData} margin={{ top: 10, right: 10, left: -15, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                  <XAxis dataKey="binLabel" stroke="#64748b" tick={{ fontSize: 10 }} />
-                  <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6E2D8" />
+                  <XAxis dataKey="binLabel" stroke="#5F6570" tick={{ fontSize: 10 }} />
+                  <YAxis stroke="#5F6570" tick={{ fontSize: 10 }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="count" fill="#10b981" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="count" fill="#146C43" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -371,21 +394,25 @@ export const DataVisualizerView: React.FC<DataVisualizerViewProps> = ({
       </div>
 
       {numericCols.length > 0 && (
-        <div className="surface-card rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-sky-400" />
-            <h3 className="text-sm font-bold text-slate-100">Ortalama vs Medyan Karşılaştırması</h3>
+        <div className="surface-card rounded-2xl p-6 space-y-4">
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#7D5E00] block">
+              MERKEZİ EĞİLİM
+            </span>
+            <h3 className="font-display text-base font-bold text-[#16171B]">
+              Ortalama vs Medyan Karşılaştırması
+            </h3>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={numericComparisonData} margin={{ top: 10, right: 16, left: 0, bottom: 15 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="column" stroke="#64748b" tick={{ fontSize: 10 }} />
-                <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6E2D8" />
+                <XAxis dataKey="column" stroke="#5F6570" tick={{ fontSize: 10 }} />
+                <YAxis stroke="#5F6570" tick={{ fontSize: 10 }} />
                 <Tooltip contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: '11px', color: '#94a3b8' }} />
-                <Bar dataKey="Ortalama" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Medyan" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: '11px', color: '#5F6570' }} />
+                <Bar dataKey="Ortalama" fill="#F0651A" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="Medyan" fill="#146C43" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

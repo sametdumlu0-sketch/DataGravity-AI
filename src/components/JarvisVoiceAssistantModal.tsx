@@ -139,22 +139,34 @@ export const JarvisVoiceAssistantModal: React.FC<JarvisVoiceAssistantModalProps>
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-[#11151E] border border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative text-center">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#16171B]/55 backdrop-blur-sm animate-fadeIn"
+      onClick={() => {
+        window.speechSynthesis?.cancel();
+        onClose();
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white border border-[#E6E2D8] rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 relative text-center"
+      >
         <button
           type="button"
           onClick={() => {
             window.speechSynthesis?.cancel();
             onClose();
           }}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06]"
+          className="absolute top-4 right-4 p-1.5 rounded-full text-[#5F6570] hover:text-[#16171B] hover:bg-[#FAF6EA]"
         >
           <X className="w-4 h-4" />
         </button>
 
         <div className="space-y-1">
-          <h3 className="text-lg font-bold text-white">Jarvis Sesli Asistan</h3>
-          <p className="text-xs text-slate-400">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B84308] font-semibold">
+            SESLİ ASİSTAN
+          </span>
+          <h3 className="font-display text-xl font-bold text-[#16171B]">Jarvis</h3>
+          <p className="text-xs text-[#5F6570]">
             Örn: &quot;Grafikleri aç&quot;, &quot;Ortalama değerler nedir?&quot;, &quot;Anomali var mı?&quot;
           </p>
         </div>
@@ -164,10 +176,10 @@ export const JarvisVoiceAssistantModal: React.FC<JarvisVoiceAssistantModalProps>
           onClick={toggleListening}
           className={`w-24 h-24 mx-auto rounded-full border-2 flex items-center justify-center transition ${
             isListening
-              ? 'bg-rose-500/20 border-rose-400 text-rose-300'
+              ? 'bg-[#FCE6D9] border-[#F0651A] text-[#F0651A]'
               : isThinking
-              ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-              : 'bg-[#0B0E15] border-white/15 text-sky-400 hover:border-sky-400'
+              ? 'bg-[#FDF3D2] border-[#FDC70C] text-[#7D5E00]'
+              : 'bg-[#FAF6EA] border-[#E6E2D8] text-[#146C43] hover:border-[#146C43]'
           }`}
         >
           {isThinking ? (
@@ -175,7 +187,7 @@ export const JarvisVoiceAssistantModal: React.FC<JarvisVoiceAssistantModalProps>
           ) : isListening ? (
             <MicOff className="w-8 h-8" />
           ) : isSpeaking ? (
-            <Volume2 className="w-8 h-8 text-emerald-400" />
+            <Volume2 className="w-8 h-8 text-[#146C43]" />
           ) : (
             <Mic className="w-8 h-8" />
           )}
@@ -184,22 +196,24 @@ export const JarvisVoiceAssistantModal: React.FC<JarvisVoiceAssistantModalProps>
         <button
           type="button"
           onClick={toggleListening}
-          className={`px-5 py-2 rounded-lg text-xs font-bold transition ${
-            isListening ? 'bg-rose-600 text-white' : 'bg-sky-500 hover:bg-sky-400 text-[#090B10]'
+          className={`px-6 py-2.5 rounded-full text-xs font-semibold transition ${
+            isListening
+              ? 'bg-[#F0651A] text-white'
+              : 'bg-[#16171B] hover:bg-[#2A2C34] text-[#FFF9EC]'
           }`}
         >
           {isListening ? 'Dinlemeyi Durdur' : 'Konuşmak İçin Tıkla'}
         </button>
 
         {transcript && (
-          <div className="p-2.5 rounded-lg bg-[#0B0E15] border border-white/[0.07] text-xs font-mono text-slate-300 italic">
+          <div className="p-3 rounded-xl bg-[#FAF6EA] border border-[#E6E2D8] text-xs font-mono text-[#16171B] italic">
             &quot;{transcript}&quot;
           </div>
         )}
 
         {aiResponse && (
-          <div className="p-3.5 rounded-xl bg-[#0B0E15] border border-sky-500/25 text-left text-xs text-slate-200 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-sky-400 font-semibold">
+          <div className="p-4 rounded-2xl bg-[#E7F5EC] border border-[#B7DFC7] text-left text-xs text-[#16171B] space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[#146C43] font-semibold">
               <Bot className="w-3.5 h-3.5" /> Jarvis Yanıtı
             </div>
             <p className="leading-relaxed">{aiResponse}</p>
@@ -207,7 +221,7 @@ export const JarvisVoiceAssistantModal: React.FC<JarvisVoiceAssistantModalProps>
         )}
 
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center justify-center gap-2">
+          <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-xs flex items-center justify-center gap-2">
             <AlertCircle className="w-3.5 h-3.5" />
             <span>{errorMsg}</span>
           </div>

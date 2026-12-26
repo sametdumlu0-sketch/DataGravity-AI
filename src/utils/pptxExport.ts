@@ -92,16 +92,16 @@ export async function downloadPPTXPresentation(
   pptx.layout = 'LAYOUT_16x9';
   pptx.title = 'DataGravity AI - Yönetici Raporu Sunumu';
 
-  // Theme Palette (Obsidian & Sky Corporate)
-  const COLOR_BG = '090B10';
-  const COLOR_COVER_BG = '0B0F17';
-  const COLOR_CARD = '11151E';
-  const COLOR_ACCENT = '0EA5E9';
-  const COLOR_TEAL = '10B981';
-  const COLOR_GOLD = 'F59E0B';
-  const COLOR_TEXT_WHITE = 'FFFFFF';
-  const COLOR_TEXT_MUTED = '94A3B8';
-  const COLOR_TEXT_BODY = 'E2E8F0';
+  // Theme Palette (Editorial Warm Cream, Charcoal & Tri-Color)
+  const COLOR_BG = 'FFF9EC';
+  const COLOR_COVER_BG = '16171B';
+  const COLOR_CARD = 'FFFFFF';
+  const COLOR_ACCENT = 'F0651A';
+  const COLOR_TEAL = '146C43';
+  const COLOR_GOLD = 'FDC70C';
+  const COLOR_TEXT_WHITE = '16171B';
+  const COLOR_TEXT_MUTED = '5F6570';
+  const COLOR_TEXT_BODY = '2C3038';
 
   // -------------------------------------------------------------
   // SLIDE 1: Cover Slide
@@ -124,7 +124,7 @@ export async function downloadPPTXPresentation(
     h: 1.2,
     fontSize: 32,
     bold: true,
-    color: COLOR_TEXT_WHITE,
+    color: 'FFF9EC',
     fontFace: 'Arial',
   });
 
@@ -134,7 +134,7 @@ export async function downloadPPTXPresentation(
     w: 11.5,
     h: 0.6,
     fontSize: 20,
-    color: COLOR_ACCENT,
+    color: COLOR_GOLD,
     bold: true,
     fontFace: 'Arial',
   });
@@ -144,18 +144,18 @@ export async function downloadPPTXPresentation(
     y: 4.2,
     w: 11.0,
     h: 1.8,
-    fill: { color: COLOR_CARD },
-    line: { color: '1E293B', width: 1 },
+    fill: { color: '202229' },
+    line: { color: '323540', width: 1 },
   });
 
   slide1.addText(
     [
-      { text: 'Tarih: ', options: { bold: true, color: COLOR_TEXT_MUTED } },
-      { text: `${new Date().toLocaleDateString('tr-TR')}\n`, options: { color: COLOR_TEXT_WHITE } },
-      { text: 'Analiz Motoru: ', options: { bold: true, color: COLOR_TEXT_MUTED } },
-      { text: `${engineLabel}\n`, options: { color: COLOR_TEXT_WHITE } },
-      { text: 'Hazırlayan: ', options: { bold: true, color: COLOR_TEXT_MUTED } },
-      { text: 'DataGravity AI v3.0 Otomatik Sunum Üreticisi', options: { color: COLOR_TEXT_WHITE } },
+      { text: 'Tarih: ', options: { bold: true, color: 'B7BBC4' } },
+      { text: `${new Date().toLocaleDateString('tr-TR')}\n`, options: { color: 'FFF9EC' } },
+      { text: 'Analiz Motoru: ', options: { bold: true, color: 'B7BBC4' } },
+      { text: `${engineLabel}\n`, options: { color: 'FFF9EC' } },
+      { text: 'Hazırlayan: ', options: { bold: true, color: 'B7BBC4' } },
+      { text: 'DataGravity AI v3.0 Otomatik Sunum Üreticisi', options: { color: 'FFF9EC' } },
     ],
     {
       x: 1.1,
@@ -175,7 +175,7 @@ export async function downloadPPTXPresentation(
     w: 11.0,
     h: 0.4,
     fontSize: 11,
-    color: COLOR_TEXT_MUTED,
+    color: '9A9FA8',
     fontFace: 'Arial',
   });
 
@@ -283,7 +283,7 @@ export async function downloadPPTXPresentation(
     w: 11.5,
     h: 5.0,
     fill: { color: COLOR_CARD },
-    line: { color: '334155', width: 1 },
+    line: { color: 'E6E2D8', width: 1 },
   });
 
   const findingsTextObjects = parsed.findings.slice(0, 6).map((finding) => ({
@@ -347,7 +347,7 @@ export async function downloadPPTXPresentation(
       w: actionCardWidth,
       h: actionCardHeight,
       fill: { color: COLOR_CARD },
-      line: { color: COLOR_GOLD, width: 1 },
+      line: { color: 'E6E2D8', width: 1 },
     });
 
     // Action Step Badge
@@ -358,7 +358,7 @@ export async function downloadPPTXPresentation(
       h: 0.4,
       fontSize: 14,
       bold: true,
-      color: COLOR_GOLD,
+      color: 'B84308',
       fontFace: 'Arial',
     });
 

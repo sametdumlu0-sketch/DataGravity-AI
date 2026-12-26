@@ -20,17 +20,15 @@ export const ApiKeyWarningBanner: React.FC<ApiKeyWarningBannerProps> = ({
   if (hasKey || engineMode === 'python' || dismissed) return null;
 
   return (
-    <div className="mb-5 p-4 rounded-xl bg-[#16140f] border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
+    <div className="mb-6 px-5 py-4 rounded-2xl bg-[#FDF3D2] border border-[#F3D878] flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
       <div className="flex items-start gap-3">
-        <div className="p-2 rounded-lg bg-amber-500/12 border border-amber-500/25 text-amber-400 flex-shrink-0">
-          <KeyRound className="w-4 h-4" />
-        </div>
+        <KeyRound className="w-4 h-4 text-[#7D5E00] mt-0.5 flex-shrink-0" />
         <div className="text-xs">
-          <p className="font-semibold text-amber-200">
-            Bulut AI API anahtarı yapılandırılmadı
+          <p className="font-semibold text-[#16171B]">
+            Bulut AI API anahtarı henüz tanımlanmadı
           </p>
-          <p className="text-slate-400 mt-0.5">
-            Gemini 4 veya Claude 5 anahtarınızı girerek bulut analizini kullanabilir ya da kotasız Python ML motoruna geçebilirsiniz.
+          <p className="text-[#5F6570] mt-0.5">
+            Gemini 4 veya Claude 5 anahtarınızı girin ya da kotasız yerel Python ML motoruyla devam edin.
           </p>
         </div>
       </div>
@@ -39,22 +37,22 @@ export const ApiKeyWarningBanner: React.FC<ApiKeyWarningBannerProps> = ({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#090B10] font-bold text-xs transition whitespace-nowrap"
+          className="px-4 py-1.5 rounded-full bg-[#16171B] hover:bg-[#2A2C34] text-[#FFF9EC] font-semibold text-xs transition whitespace-nowrap"
         >
-          API Anahtarı Gir
+          Anahtar Ekle
         </button>
         <button
           type="button"
           onClick={onSwitchToPython}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold text-xs transition whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#146C43] text-[#146C43] hover:bg-[#146C43] hover:text-white font-semibold text-xs transition whitespace-nowrap"
         >
           <Terminal className="w-3 h-3" />
-          <span>Python ML</span>
+          <span>Python ML ile Devam Et</span>
         </button>
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-300"
+          className="p-1.5 rounded-full text-[#7D5E00] hover:bg-[#F3D878]/40 transition"
           aria-label="Kapat"
         >
           <X className="w-3.5 h-3.5" />

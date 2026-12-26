@@ -70,26 +70,33 @@ export const DataReelModal: React.FC<DataReelModalProps> = ({
   const topNumeric = context.numericStats[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="relative flex flex-col items-center max-w-sm w-full">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#16171B]/70 backdrop-blur-sm animate-fadeIn"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative flex flex-col items-center max-w-sm w-full"
+      >
         <button
           type="button"
           onClick={onClose}
-          className="absolute -top-11 right-0 p-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-200"
+          className="absolute -top-11 right-0 p-2 rounded-full bg-white text-[#16171B] hover:bg-[#FDC70C] transition"
         >
           <X className="w-4 h-4" />
         </button>
 
+        {/* Intentional Charcoal 9:16 Data Reel Canvas */}
         <div
           ref={reelFrameRef}
-          className="w-[340px] h-[580px] bg-[#090B10] border border-white/15 rounded-3xl p-6 flex flex-col justify-between select-none"
+          className="w-[340px] h-[580px] bg-[#16171B] border border-[#2C2F38] rounded-3xl p-6 flex flex-col justify-between select-none shadow-2xl"
         >
           {/* Progress */}
           <div className="flex items-center gap-1.5">
             {Array.from({ length: TOTAL_SLIDES }).map((_, idx) => (
               <div key={idx} className="flex-1 h-1 bg-white/15 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-sky-400 transition-all duration-75"
+                  className="h-full bg-[#FDC70C] transition-all duration-75"
                   style={{
                     width: idx < activeSlide ? '100%' : idx === activeSlide ? `${progress}%` : '0%',
                   }}
@@ -99,8 +106,8 @@ export const DataReelModal: React.FC<DataReelModalProps> = ({
           </div>
 
           <div className="flex items-center justify-between pt-3 text-xs">
-            <span className="font-bold text-white">DataGravity Reel</span>
-            <span className="font-mono text-[10px] text-slate-400 truncate max-w-[140px]">
+            <span className="font-display font-bold text-[#FFF9EC]">DataGravity Reel</span>
+            <span className="font-mono text-[10px] text-[#9A9FA8] truncate max-w-[140px]">
               {context.filename}
             </span>
           </div>
@@ -108,31 +115,33 @@ export const DataReelModal: React.FC<DataReelModalProps> = ({
           <div className="flex-1 flex flex-col justify-center text-center space-y-5 my-4">
             {activeSlide === 0 && (
               <>
-                <Rows className="w-8 h-8 text-sky-400 mx-auto" />
+                <Rows className="w-8 h-8 text-[#FDC70C] mx-auto" />
                 <div>
-                  <span className="text-[10px] font-mono text-sky-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-mono text-[#FDC70C] uppercase tracking-widest">
                     Slayt 1 / 4 · Genel Özet
                   </span>
-                  <h3 className="text-xl font-extrabold text-white mt-1">Veri Kümesi Profili</h3>
+                  <h3 className="font-display text-xl font-bold text-[#FFF9EC] mt-1">
+                    Veri Kümesi Profili
+                  </h3>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-left">
-                  <div className="p-3 rounded-xl bg-[#11151E] border border-white/10">
-                    <span className="text-[10px] text-slate-400 block">Satır</span>
-                    <span className="text-lg font-mono font-bold text-white tabular-nums">
+                  <div className="p-3.5 rounded-2xl bg-[#202229] border border-white/10">
+                    <span className="text-[10px] font-mono text-[#9A9FA8] block">SATIR</span>
+                    <span className="font-display text-xl font-bold text-[#FFF9EC] tabular-nums">
                       {context.rowCount.toLocaleString('tr-TR')}
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#11151E] border border-white/10">
-                    <span className="text-[10px] text-slate-400 block">Sütun</span>
-                    <span className="text-lg font-mono font-bold text-emerald-400 tabular-nums">
+                  <div className="p-3.5 rounded-2xl bg-[#202229] border border-white/10">
+                    <span className="text-[10px] font-mono text-[#9A9FA8] block">SÜTUN</span>
+                    <span className="font-display text-xl font-bold text-[#34C38F] tabular-nums">
                       {context.columnCount}
                     </span>
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#11151E] border border-white/10 flex items-center gap-2.5 text-left">
-                  <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0" />
-                  <span className="text-[11px] text-slate-300">
-                    Analiz motoru: <strong className="text-white">{engineLabel}</strong>
+                <div className="p-3.5 rounded-2xl bg-[#202229] border border-white/10 flex items-center gap-2.5 text-left">
+                  <ShieldCheck className="w-5 h-5 text-[#34C38F] flex-shrink-0" />
+                  <span className="text-[11px] text-[#D6D9E0]">
+                    Analiz motoru: <strong className="text-[#FFF9EC]">{engineLabel}</strong>
                   </span>
                 </div>
               </>
@@ -140,20 +149,31 @@ export const DataReelModal: React.FC<DataReelModalProps> = ({
 
             {activeSlide === 1 && (
               <>
-                <TrendingUp className="w-8 h-8 text-emerald-400 mx-auto" />
+                <TrendingUp className="w-8 h-8 text-[#34C38F] mx-auto" />
                 <div>
-                  <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-mono text-[#34C38F] uppercase tracking-widest">
                     Slayt 2 / 4 · Dağılım
                   </span>
-                  <h3 className="text-xl font-extrabold text-white mt-1">
+                  <h3 className="font-display text-xl font-bold text-[#FFF9EC] mt-1">
                     {topNumeric?.columnName || 'Sayısal Özet'}
                   </h3>
                 </div>
                 {topNumeric && (
-                  <div className="p-4 rounded-xl bg-[#11151E] border border-white/10 space-y-2 text-xs font-mono">
-                    <div className="flex justify-between"><span className="text-slate-400">Ortalama</span><span className="text-emerald-400 font-bold">{topNumeric.mean}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-400">Medyan</span><span className="text-white">{topNumeric.median}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-400">Aralık</span><span className="text-sky-300">{topNumeric.min} – {topNumeric.max}</span></div>
+                  <div className="p-4 rounded-2xl bg-[#202229] border border-white/10 space-y-2 text-xs font-mono">
+                    <div className="flex justify-between">
+                      <span className="text-[#9A9FA8]">Ortalama</span>
+                      <span className="text-[#34C38F] font-bold">{topNumeric.mean}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#9A9FA8]">Medyan</span>
+                      <span className="text-[#FFF9EC]">{topNumeric.median}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#9A9FA8]">Aralık</span>
+                      <span className="text-[#FDC70C]">
+                        {topNumeric.min} – {topNumeric.max}
+                      </span>
+                    </div>
                   </div>
                 )}
               </>
@@ -161,16 +181,24 @@ export const DataReelModal: React.FC<DataReelModalProps> = ({
 
             {activeSlide === 2 && (
               <>
-                <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+                <AlertTriangle className="w-8 h-8 text-[#F0651A] mx-auto" />
                 <div>
-                  <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-mono text-[#F0651A] uppercase tracking-widest">
                     Slayt 3 / 4 · Bulgular
                   </span>
-                  <h3 className="text-xl font-extrabold text-white mt-1">Anomali & Kalite</h3>
+                  <h3 className="font-display text-xl font-bold text-[#FFF9EC] mt-1">
+                    Anomali &amp; Kalite
+                  </h3>
                 </div>
-                <div className="p-4 rounded-xl bg-[#11151E] border border-white/10 text-xs text-slate-300 text-left space-y-2">
-                  <p>Sayısal sütun sayısı: <strong className="text-white">{context.numericStats.length}</strong></p>
-                  <p>Kategorik sütun sayısı: <strong className="text-white">{context.categoricalStats.length}</strong></p>
+                <div className="p-4 rounded-2xl bg-[#202229] border border-white/10 text-xs text-[#D6D9E0] text-left space-y-2">
+                  <p>
+                    Sayısal sütun sayısı:{' '}
+                    <strong className="text-[#FFF9EC]">{context.numericStats.length}</strong>
+                  </p>
+                  <p>
+                    Kategorik sütun sayısı:{' '}
+                    <strong className="text-[#FFF9EC]">{context.categoricalStats.length}</strong>
+                  </p>
                   <p>Detaylı anomali ve kök neden dağılımı platformda hazırlandı.</p>
                 </div>
               </>
@@ -178,14 +206,16 @@ export const DataReelModal: React.FC<DataReelModalProps> = ({
 
             {activeSlide === 3 && (
               <>
-                <Target className="w-8 h-8 text-sky-400 mx-auto" />
+                <Target className="w-8 h-8 text-[#FDC70C] mx-auto" />
                 <div>
-                  <span className="text-[10px] font-mono text-sky-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-mono text-[#FDC70C] uppercase tracking-widest">
                     Slayt 4 / 4 · Aksiyon
                   </span>
-                  <h3 className="text-xl font-extrabold text-white mt-1">Sonraki Adım</h3>
+                  <h3 className="font-display text-xl font-bold text-[#FFF9EC] mt-1">
+                    Sonraki Adım
+                  </h3>
                 </div>
-                <div className="p-4 rounded-xl bg-[#11151E] border border-white/10 text-xs text-slate-300 text-left">
+                <div className="p-4 rounded-2xl bg-[#202229] border border-white/10 text-xs text-[#D6D9E0] text-left">
                   PowerPoint (.pptx) sunumunu indirip ekibinizle paylaşın veya What-If Simülatörü ile senaryoları test edin.
                 </div>
               </>
@@ -195,17 +225,39 @@ export const DataReelModal: React.FC<DataReelModalProps> = ({
           {/* Controls */}
           <div className="flex items-center justify-between pt-3 border-t border-white/10">
             <div className="flex items-center gap-1.5">
-              <button type="button" onClick={() => { setActiveSlide((p) => (p === 0 ? TOTAL_SLIDES - 1 : p - 1)); setProgress(0); }} className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSlide((p) => (p === 0 ? TOTAL_SLIDES - 1 : p - 1));
+                  setProgress(0);
+                }}
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF9EC]"
+              >
                 <SkipBack className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onClick={() => setIsPlaying((p) => !p)} className="p-2 rounded-lg bg-sky-500 text-[#090B10]">
+              <button
+                type="button"
+                onClick={() => setIsPlaying((p) => !p)}
+                className="p-2 rounded-full bg-[#FDC70C] text-[#16171B]"
+              >
                 {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               </button>
-              <button type="button" onClick={() => { setActiveSlide((p) => (p + 1) % TOTAL_SLIDES); setProgress(0); }} className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSlide((p) => (p + 1) % TOTAL_SLIDES);
+                  setProgress(0);
+                }}
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF9EC]"
+              >
                 <SkipForward className="w-3.5 h-3.5" />
               </button>
             </div>
-            <button type="button" onClick={handleDownload} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold">
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[#FFF9EC] text-xs font-semibold"
+            >
               <Download className="w-3 h-3" /> PNG
             </button>
           </div>

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Stethoscope,
   Sparkles,
   RefreshCw,
   AlertTriangle,
@@ -87,7 +86,7 @@ export const DataDoctorView: React.FC<DataDoctorViewProps> = ({
   };
 
   const scoreColor = (score: number) =>
-    score >= 85 ? 'bg-emerald-500' : score >= 65 ? 'bg-amber-500' : 'bg-rose-500';
+    score >= 85 ? 'bg-[#146C43]' : score >= 65 ? 'bg-[#FDC70C]' : 'bg-[#F0651A]';
 
   const typeLabel = (t: string) =>
     t === 'spelling_fix'
@@ -100,67 +99,81 @@ export const DataDoctorView: React.FC<DataDoctorViewProps> = ({
 
   return (
     <div className="surface-card rounded-2xl p-6 space-y-5">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/25 text-emerald-400">
-            <Stethoscope className="w-5 h-5" />
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#146C43] font-semibold">
+              OTONOM VERİ DOKTORU
+            </span>
+            <span
+              className={`px-2.5 py-0.5 rounded-full border text-[10px] font-mono ${engineInfo.badgeClass}`}
+            >
+              {engineInfo.shortName}
+            </span>
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-bold text-slate-100">Otonom Veri Doktoru</h3>
-              <span className={`px-2 py-0.5 rounded-md border text-[10px] font-mono ${engineInfo.badgeClass}`}>
-                {engineInfo.shortName}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Eksik değerleri, mükerrer satırları, boşluk/format düzensizliklerini ve yazım hatalarını tespit edip düzeltin.
-            </p>
-          </div>
+          <h3 className="font-display text-xl font-bold text-[#16171B]">
+            Veri sağlığını teşhis et ve temizle
+          </h3>
+          <p className="text-xs text-[#5F6570]">
+            Eksik değerleri, mükerrer satırları, boşluk/format düzensizliklerini ve yazım hatalarını denetim kaydıyla düzeltin.
+          </p>
         </div>
 
         <button
           type="button"
           onClick={runDataDoctor}
           disabled={isLoading}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs transition whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#146C43] hover:bg-[#105736] disabled:opacity-50 text-white font-semibold text-xs transition whitespace-nowrap"
         >
-          {isLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-          <span>{isLoading ? 'Teşhis Ediliyor...' : healthResult ? 'Yeniden Tara' : 'Veri Sağlık Teşhisi'}</span>
+          {isLoading ? (
+            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Sparkles className="w-3.5 h-3.5" />
+          )}
+          <span>
+            {isLoading
+              ? 'Teşhis Ediliyor...'
+              : healthResult
+              ? 'Yeniden Tara'
+              : 'Veri Sağlık Teşhisi'}
+          </span>
         </button>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {healthResult && (
-        <div className="bg-[#0B0E15] border border-white/[0.08] rounded-xl p-5 space-y-5">
+        <div className="bg-[#FAF6EA] border border-[#E6E2D8] rounded-2xl p-5 space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-medium">Sağlık Skoru</span>
-                <span className="font-mono font-bold text-white tabular-nums">
+                <span className="text-[#5F6570] font-medium">Sağlık Skoru</span>
+                <span className="font-display font-bold text-lg text-[#16171B] tabular-nums">
                   {healthResult.healthScore}/100
                 </span>
               </div>
-              <div className="w-full h-2.5 bg-[#11151E] rounded-full overflow-hidden">
+              <div className="w-full h-2.5 bg-white border border-[#E6E2D8] rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-700 ${scoreColor(healthResult.healthScore)}`}
+                  className={`h-full rounded-full transition-all duration-700 ${scoreColor(
+                    healthResult.healthScore
+                  )}`}
                   style={{ width: `${healthResult.healthScore}%` }}
                 />
               </div>
             </div>
-            <div className="md:col-span-2 text-xs text-slate-300 leading-relaxed md:border-l md:border-white/[0.08] md:pl-5">
+            <div className="md:col-span-2 text-xs text-[#16171B] leading-relaxed md:border-l md:border-[#E6E2D8] md:pl-5">
               {healthResult.summary}
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/[0.07]">
-            <span className="text-xs text-slate-400 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#E6E2D8]">
+            <span className="text-xs text-[#5F6570] flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#146C43]" />
               Orijinal veri geri alınabilir (Undo) geçmişte korunur.
             </span>
 
@@ -168,10 +181,10 @@ export const DataDoctorView: React.FC<DataDoctorViewProps> = ({
               type="button"
               onClick={handleApply}
               disabled={isApplied || !healthResult.cleanedRows?.length}
-              className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full text-xs font-semibold transition ${
                 isApplied
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-default'
-                  : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  ? 'bg-[#E7F5EC] text-[#146C43] border border-[#B7DFC7] cursor-default'
+                  : 'bg-[#16171B] hover:bg-[#2A2C34] text-[#FFF9EC]'
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
@@ -181,13 +194,13 @@ export const DataDoctorView: React.FC<DataDoctorViewProps> = ({
 
           {healthResult.auditLogs?.length > 0 && (
             <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-                <FileCheck className="w-3.5 h-3.5 text-sky-400" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#16171B]">
+                <FileCheck className="w-3.5 h-3.5 text-[#146C43]" />
                 <span>Denetim Kaydı ({healthResult.auditLogs.length})</span>
               </div>
-              <div className="overflow-x-auto rounded-lg border border-white/[0.08]">
-                <table className="w-full text-left text-[11px] text-slate-300 border-collapse">
-                  <thead className="bg-[#11151E] text-slate-400 font-mono uppercase text-[10px]">
+              <div className="overflow-x-auto rounded-xl border border-[#E6E2D8] bg-white">
+                <table className="w-full text-left text-[11px] text-[#16171B] border-collapse">
+                  <thead className="bg-[#FAF6EA] text-[#5F6570] font-mono uppercase text-[10px] border-b border-[#E6E2D8]">
                     <tr>
                       <th className="py-2 px-3">Tür</th>
                       <th className="py-2 px-3">Sütun</th>
@@ -196,23 +209,27 @@ export const DataDoctorView: React.FC<DataDoctorViewProps> = ({
                       <th className="py-2 px-3">Açıklama</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-[#E6E2D8]/60">
                     {healthResult.auditLogs.map((log, idx) => (
-                      <tr key={log.id || idx} className="hover:bg-white/[0.02]">
+                      <tr key={log.id || idx} className="hover:bg-[#FAF6EA]/60">
                         <td className="py-2 px-3">
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 text-[10px] font-semibold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#E7F5EC] text-[#146C43] text-[10px] font-semibold">
                             {typeLabel(log.type)}
                           </span>
                         </td>
-                        <td className="py-2 px-3 font-mono text-sky-300">{log.column}</td>
-                        <td className="py-2 px-3 font-mono text-rose-300 line-through">{String(log.originalValue)}</td>
-                        <td className="py-2 px-3 font-mono text-emerald-300">
+                        <td className="py-2 px-3 font-mono font-medium text-[#16171B]">
+                          {log.column}
+                        </td>
+                        <td className="py-2 px-3 font-mono text-[#B84308] line-through">
+                          {String(log.originalValue)}
+                        </td>
+                        <td className="py-2 px-3 font-mono text-[#146C43]">
                           <span className="inline-flex items-center gap-1">
-                            <ArrowRight className="w-3 h-3 text-slate-500" />
+                            <ArrowRight className="w-3 h-3 text-[#7C828D]" />
                             {String(log.correctedValue)}
                           </span>
                         </td>
-                        <td className="py-2 px-3 text-slate-400">{log.reason}</td>
+                        <td className="py-2 px-3 text-[#5F6570]">{log.reason}</td>
                       </tr>
                     ))}
                   </tbody>

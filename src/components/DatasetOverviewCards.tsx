@@ -1,5 +1,4 @@
 import React from 'react';
-import { Rows, Columns, ShieldCheck, Globe, Layers, Cpu } from 'lucide-react';
 import { AiRuntimeConfig, DatasetAnalysisContext } from '../types/data';
 import { getActiveModelId, getEngineDisplayInfo } from '../utils/apiClient';
 
@@ -23,99 +22,104 @@ export const DatasetOverviewCards: React.FC<DatasetOverviewCardsProps> = ({
 
   const qualityBadge =
     qualityScore >= 90
-      ? { label: 'Mükemmel', cls: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/25' }
+      ? { label: 'MÜKEMMEL', cls: 'bg-[#E7F5EC] text-[#146C43]' }
       : qualityScore >= 75
-      ? { label: 'İyi', cls: 'bg-sky-500/12 text-sky-300 border-sky-500/25' }
-      : { label: 'Dikkat', cls: 'bg-amber-500/12 text-amber-300 border-amber-500/25' };
+      ? { label: 'İYİ', cls: 'bg-[#FDF3D2] text-[#7D5E00]' }
+      : { label: 'DİKKAT', cls: 'bg-[#FCE6D9] text-[#B84308]' };
 
   return (
-    <div className="space-y-3">
-      {/* Compact Metadata Strip */}
+    <div className="space-y-4">
+      {/* Compact Metadata Pills */}
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-mono ${engineInfo.badgeClass}`}>
-          <Cpu className="w-3 h-3" />
+        <span
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-mono font-medium ${engineInfo.badgeClass}`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${engineInfo.dotClass}`} />
           <span>{engineInfo.modelLabel}</span>
         </span>
+        <span className="inline-flex items-center px-3 py-1 rounded-full bg-white border border-[#E6E2D8] text-[#16171B] font-mono">
+          {context.filename}
+        </span>
         {context.detectedEncoding && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/[0.07] text-slate-300 font-mono">
-            <Globe className="w-3 h-3 text-slate-400" />
-            <span>{context.detectedEncoding}</span>
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#FAF6EA] border border-[#E6E2D8] text-[#5F6570] font-mono">
+            {context.detectedEncoding}
           </span>
         )}
         {context.activeSheetName && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/[0.07] text-slate-300 font-mono">
-            <Layers className="w-3 h-3 text-slate-400" />
-            <span>{context.activeSheetName}</span>
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#FAF6EA] border border-[#E6E2D8] text-[#5F6570] font-mono">
+            Sayfa: {context.activeSheetName}
           </span>
         )}
         {context.isSummarizedForLLM && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-300 font-mono">
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#FDF3D2] border border-[#F3D878] text-[#7D5E00] font-mono">
             Token Özetleyici Aktif
           </span>
         )}
       </div>
 
-      {/* 3-Column Metrics Grid */}
+      {/* DataAIT-Inspired KPI Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="surface-card rounded-2xl p-5 flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
-              <Rows className="w-3.5 h-3.5 text-sky-400" /> Veri Hacmi
-            </span>
-            <div className="text-2xl font-extrabold text-white font-mono tabular-nums">
+        <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-3">
+          <span className="inline-block w-fit px-2.5 py-0.5 rounded-full bg-[#FDF3D2] text-[#7D5E00] text-[10px] font-mono uppercase tracking-wider font-semibold">
+            VERİ HACMİ
+          </span>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-display text-4xl font-bold text-[#16171B] tabular-nums tracking-tight">
               {context.rowCount.toLocaleString('tr-TR')}
-            </div>
-            <span className="text-[11px] text-slate-500 font-mono tabular-nums">
-              {totalCells.toLocaleString('tr-TR')} toplam hücre
+            </span>
+            <span className="text-xs font-mono text-[#5F6570] tabular-nums">
+              {totalCells.toLocaleString('tr-TR')} hücre
             </span>
           </div>
-          <span className="text-[11px] font-mono text-slate-400 px-2.5 py-1 rounded-md bg-[#0B0E15] border border-white/[0.07]">
-            {context.filename.length > 18 ? `${context.filename.slice(0, 16)}…` : context.filename}
-          </span>
         </div>
 
-        <div className="surface-card rounded-2xl p-5 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
-              <Columns className="w-3.5 h-3.5 text-emerald-400" /> Sütun Yapısı
-            </span>
-            <span className="text-sm font-bold font-mono text-white tabular-nums">
+        <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-3">
+          <span className="inline-block w-fit px-2.5 py-0.5 rounded-full bg-[#FCE6D9] text-[#B84308] text-[10px] font-mono uppercase tracking-wider font-semibold">
+            SÜTUN YAPISI
+          </span>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-display text-4xl font-bold text-[#16171B] tabular-nums tracking-tight">
               {context.columnCount}
             </span>
+            <span className="text-xs font-mono text-[#5F6570] tabular-nums">
+              {numericCount} sayısal · {categoricalCount} kategorik
+            </span>
           </div>
-          <div className="w-full h-2 rounded-full bg-[#0B0E15] overflow-hidden flex">
+          <div className="w-full h-1.5 rounded-full bg-[#FAF6EA] overflow-hidden flex">
             <div
-              className="h-full bg-sky-500"
+              className="h-full bg-[#FDC70C]"
               style={{ width: `${(numericCount / (context.columnCount || 1)) * 100}%` }}
             />
             <div
-              className="h-full bg-emerald-500"
+              className="h-full bg-[#146C43]"
               style={{ width: `${(categoricalCount / (context.columnCount || 1)) * 100}%` }}
             />
           </div>
-          <div className="flex justify-between text-[11px] font-mono tabular-nums">
-            <span className="text-sky-300">{numericCount} Sayısal</span>
-            <span className="text-emerald-300">{categoricalCount} Kategorik</span>
-          </div>
         </div>
 
-        <div className="surface-card rounded-2xl p-5 flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Kalite Skoru
+        <div className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E7F5EC] text-[#146C43] text-[10px] font-mono uppercase tracking-wider font-semibold">
+              KALİTE SKORU
             </span>
-            <div className="text-2xl font-extrabold text-white font-mono tabular-nums">
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold ${qualityBadge.cls}`}
+            >
+              {qualityBadge.label}
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-display text-4xl font-bold text-[#16171B] tabular-nums tracking-tight">
               %{qualityScore}
-            </div>
-            <span className="text-[11px] text-slate-500 font-mono tabular-nums">
+            </span>
+            <span className="text-xs font-mono text-[#5F6570] tabular-nums">
               %{nullPercentage} eksik hücre
             </span>
           </div>
-          <span className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold ${qualityBadge.cls}`}>
-            {qualityBadge.label}
-          </span>
         </div>
       </div>
+
+      <div className="tri-divider rounded-full opacity-70" />
     </div>
   );
 };
